@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -24,6 +25,7 @@ private const val TO_THE_END = 20_000f
  * Left and right are unchanged, so the side rail is still one press to the left.
  * Put it before any focusRestorer() of the same list.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun Modifier.remoteListFocus(state: ScrollableState, leaveUpward: Boolean = false): Modifier {
     val scope = rememberCoroutineScope()
