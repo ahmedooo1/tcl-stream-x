@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 data class TrackOption(val label: String, val selected: Boolean, val groupIndex: Int?, val trackIndex: Int?)
@@ -199,6 +200,7 @@ class PlaybackController(app: Application) : AndroidViewModel(app) {
             return
         }
         load(resumeFromSaved = !item.isLive)
+        if (!item.isLive && item.upNext.isEmpty()) findUpNext(item)
         viewModelScope.launch {
             if (item.isLive) {
                 container.db.history().touch(HistoryEntity(item.key, System.currentTimeMillis()))
@@ -439,6 +441,24 @@ class PlaybackController(app: Application) : AndroidViewModel(app) {
         }
         p.trackSelectionParameters = b.build()
         refreshTracks()
+    }
+
+    /**
+     * An episode started without its queue (from "Continue watching"): look up the episodes that follow, so
+     * Next, the next-episode button and the end of the episode carry on with the same series.
+     */
+    private fun findUpNext(item: PlayItem) {
+        viewModelScope.launch {
+            val following = try {
+                followingEpisodes(item, container.db.channels(), container.xtream)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
+            if (following.isEmpty()) return@launch
+            _ui.update { ui -> if (ui.item?.key == item.key && ui.item.upNext.isEmpty()) ui.copy(item = ui.item.copy(upNext = following)) else ui }
+        }
     }
 
     /** Next episode of a series, if there is one. */
