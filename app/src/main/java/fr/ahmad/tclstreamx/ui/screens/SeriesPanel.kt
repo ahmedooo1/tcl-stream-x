@@ -43,6 +43,8 @@ import fr.ahmad.tclstreamx.ui.components.TallyRow
 import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import java.io.IOException
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * Seasons and episodes of a series from an Xtream account. They are fetched from the panel only
@@ -80,8 +82,9 @@ fun SeriesPanel(series: ChannelEntity, modifier: Modifier, onClose: () -> Unit, 
         onPlay(itemFor(ep)?.copy(upNext = upNext) ?: return)
     }
 
+    val focusListState = rememberLazyListState()
     LazyColumn(
-        modifier.widthIn(max = 520.dp).fillMaxWidth(0.94f).fillMaxHeight().background(Palette.Graphite).padding(24.dp),
+        modifier.widthIn(max = 520.dp).fillMaxWidth(0.94f).fillMaxHeight().background(Palette.Graphite).padding(24.dp).remoteListFocus(focusListState), state = focusListState,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item { Text(series.name, style = type.headline, maxLines = 3, overflow = TextOverflow.Ellipsis) }

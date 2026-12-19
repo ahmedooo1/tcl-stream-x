@@ -64,6 +64,8 @@ import java.text.DateFormat
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /** Opens the official app's page in the Play Store; nothing is ever played from here. */
 /** Opens an official app when it is installed (TV launcher entry first), its store page otherwise. */
@@ -173,8 +175,9 @@ fun SportsScreen(navigator: Navigator, playback: PlaybackController) {
     }
 
     Row(Modifier.fillMaxSize().padding(top = 30.dp)) {
+        val focusListState2 = rememberLazyListState()
         LazyColumn(
-            Modifier.width(360.dp).fillMaxHeight().padding(start = 28.dp).focusRestorer(),
+            Modifier.width(360.dp).fillMaxHeight().padding(start = 28.dp).remoteListFocus(focusListState2).focusRestorer(), state = focusListState2,
             contentPadding = PaddingValues(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -246,7 +249,8 @@ private fun Schedule(r: SportsResult, region: String, compact: Boolean, onSelect
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
     val byDay = r.matches.groupBy { if (it.state == MatchState.LIVE) today else it.start.atZone(zone).toLocalDate() }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(bottom = 40.dp)) {
+    val focusListState = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize().remoteListFocus(focusListState).focusRestorer(), state = focusListState, contentPadding = PaddingValues(bottom = 40.dp)) {
         item { Text(stringResource(R.string.sports_schedule), style = type.headline, modifier = Modifier.padding(top = if (compact) 4.dp else 70.dp, bottom = 8.dp)) }
         if (r.failedLeagues.isNotEmpty()) {
             item { Text(stringResource(R.string.sports_failed, r.failedLeagues.joinToString()), style = type.bodySmall.copy(color = Palette.Caution)) }

@@ -65,6 +65,7 @@ import fr.ahmad.tclstreamx.ui.theme.hasRoomForMonitor
 import fr.ahmad.tclstreamx.ui.theme.isCompactWidth
 import kotlinx.coroutines.delay
 import java.util.Locale
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
 
 /**
  * Three columns, read left to right like a control room: groups, channel list, and a monitor
@@ -155,7 +156,7 @@ fun LiveScreen(navigator: Navigator, playback: PlaybackController, vm: LiveViewM
             }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().focusRestorer(),
+                modifier = Modifier.fillMaxSize().remoteListFocus(listState, leaveUpward = true).focusRestorer(),
                 contentPadding = PaddingValues(bottom = 32.dp),
             ) {
                 items(count = paged.itemCount, key = paged.itemKey { it.id }) { index ->
@@ -227,7 +228,8 @@ fun LiveScreen(navigator: Navigator, playback: PlaybackController, vm: LiveViewM
                 }
             }
                 Spacer(Modifier.height(10.dp))
-                LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                val focusListState = rememberLazyListState()
+                LazyColumn(Modifier.fillMaxSize().remoteListFocus(focusListState, leaveUpward = true).focusRestorer(), state = focusListState, contentPadding = PaddingValues(bottom = 24.dp)) {
                     item {
                         GroupRow(stringResource(R.string.group_favorites), favorites.size, group == GroupSel.Favorites) { chooseGroup(GroupSel.Favorites) }
                     }

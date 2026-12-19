@@ -39,6 +39,8 @@ import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.screenPadding
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import kotlinx.coroutines.launch
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -53,8 +55,9 @@ fun SettingsScreen() {
     val languages = listOf("" to stringResource(R.string.settings_language_system), "fr" to "Français", "ar" to "العربية")
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 
+    val focusListState = rememberLazyListState()
     LazyColumn(
-        Modifier.fillMaxSize().focusRestorer(),
+        Modifier.fillMaxSize().remoteListFocus(focusListState).focusRestorer(), state = focusListState,
         contentPadding = screenPadding(end = 120.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

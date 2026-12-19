@@ -54,6 +54,8 @@ import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import fr.ahmad.tclstreamx.ui.theme.screenPadding
 import kotlinx.coroutines.delay
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 private data class SearchResults(val live: List<ChannelEntity>, val movies: List<ChannelEntity>, val series: List<ChannelEntity>) {
     val isEmpty get() = live.isEmpty() && movies.isEmpty() && series.isEmpty()
@@ -119,8 +121,9 @@ fun SearchScreen(navigator: Navigator, playback: PlaybackController) {
     }
 
     Box(Modifier.fillMaxSize()) {
+        val focusListState = rememberLazyListState()
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().remoteListFocus(focusListState), state = focusListState,
             contentPadding = screenPadding(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {

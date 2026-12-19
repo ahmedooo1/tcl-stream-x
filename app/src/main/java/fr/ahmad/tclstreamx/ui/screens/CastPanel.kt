@@ -51,6 +51,8 @@ import fr.ahmad.tclstreamx.ui.components.TallyRow
 import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import kotlinx.coroutines.launch
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 private sealed interface CastStatus {
     data class Sent(val device: String) : CastStatus
@@ -115,8 +117,9 @@ fun CastPanel(playback: PlaybackController, modifier: Modifier) {
         }
     }
 
+    val focusListState = rememberLazyListState()
     LazyColumn(
-        modifier.widthIn(max = 420.dp).fillMaxWidth(0.92f).fillMaxHeight().background(Palette.Graphite.copy(alpha = 0.97f)),
+        modifier.widthIn(max = 420.dp).fillMaxWidth(0.92f).fillMaxHeight().background(Palette.Graphite.copy(alpha = 0.97f)).remoteListFocus(focusListState), state = focusListState,
         contentPadding = PaddingValues(vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

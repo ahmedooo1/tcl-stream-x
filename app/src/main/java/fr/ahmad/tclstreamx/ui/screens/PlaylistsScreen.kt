@@ -52,6 +52,8 @@ import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import fr.ahmad.tclstreamx.ui.theme.isCompactWidth
 import kotlinx.coroutines.launch
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -79,8 +81,9 @@ fun PlaylistsScreen(navigator: Navigator) {
     }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 
+    val focusListState = rememberLazyListState()
     LazyColumn(
-        Modifier.fillMaxSize().focusRestorer(),
+        Modifier.fillMaxSize().remoteListFocus(focusListState).focusRestorer(), state = focusListState,
         contentPadding = if (compact) PaddingValues(16.dp) else PaddingValues(start = 40.dp, end = 40.dp, top = 30.dp, bottom = 40.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
