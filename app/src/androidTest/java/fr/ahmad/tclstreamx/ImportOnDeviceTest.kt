@@ -2,12 +2,13 @@ package fr.ahmad.tclstreamx
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import fr.ahmad.tclstreamx.data.db.firstOfLineup
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /** Imports a 50 000-channel playlist into the real Room database on the device and measures it. */
 @RunWith(AndroidJUnit4::class)

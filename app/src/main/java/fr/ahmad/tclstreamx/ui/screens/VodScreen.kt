@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -47,9 +47,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
@@ -58,6 +60,8 @@ import fr.ahmad.tclstreamx.TclApp
 import fr.ahmad.tclstreamx.data.db.ChannelEntity
 import fr.ahmad.tclstreamx.data.db.ContentKind
 import fr.ahmad.tclstreamx.data.db.GroupCount
+import fr.ahmad.tclstreamx.data.db.firstOfLineup
+import fr.ahmad.tclstreamx.data.db.pagingSorted
 import fr.ahmad.tclstreamx.data.m3u.M3uParser
 import fr.ahmad.tclstreamx.data.vod.Genre
 import fr.ahmad.tclstreamx.data.vod.VodFile
@@ -75,10 +79,10 @@ import fr.ahmad.tclstreamx.ui.nav.Navigator
 import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import fr.ahmad.tclstreamx.ui.theme.isCompactWidth
+import java.io.IOException
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 /** One subsection of Films / Séries / Animation. */
 private sealed interface VodSection {
@@ -336,7 +340,7 @@ private fun PlaylistMovies(group: String, region: String?, navigator: Navigator,
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
-                GridTitle(group, stringResource(R.string.vod_items, paged.itemCount))
+                GridTitle(group, if (paged.isFirstLoad()) stringResource(R.string.vod_loading) else stringResource(R.string.vod_items, paged.itemCount))
                 SortChips(sort) { sort = it }
             }
         }
@@ -349,6 +353,9 @@ private fun PlaylistMovies(group: String, region: String?, navigator: Navigator,
         }
     }
 }
+
+/** Nothing shown yet and the first page still loading: say "loading" rather than "0 titles". */
+private fun LazyPagingItems<*>.isFirstLoad(): Boolean = itemCount == 0 && loadState.refresh is LoadState.Loading
 
 private data class Show(val name: String, val logo: String?, val episodes: List<ChannelEntity>)
 
@@ -389,7 +396,7 @@ private fun AccountShows(group: String, region: String?, navigator: Navigator, p
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    GridTitle(group, stringResource(R.string.vod_shows, paged.itemCount))
+                    GridTitle(group, if (paged.isFirstLoad()) stringResource(R.string.vod_loading) else stringResource(R.string.vod_shows, paged.itemCount))
                     SortChips(sort) { sort = it }
                 }
             }

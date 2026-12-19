@@ -29,7 +29,12 @@ import fr.ahmad.tclstreamx.data.db.ChannelEntity
 import fr.ahmad.tclstreamx.data.db.HistoryEntity
 import fr.ahmad.tclstreamx.data.db.StreamStatus
 import fr.ahmad.tclstreamx.data.db.VodProgressEntity
+import fr.ahmad.tclstreamx.data.db.firstOfLineup
+import fr.ahmad.tclstreamx.data.db.lastOfLineup
+import fr.ahmad.tclstreamx.data.db.next
+import fr.ahmad.tclstreamx.data.db.previous
 import fr.ahmad.tclstreamx.data.xtream.XtreamUrls
+import java.util.Locale
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +43,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 data class TrackOption(val label: String, val selected: Boolean, val groupIndex: Int?, val trackIndex: Int?)
 
