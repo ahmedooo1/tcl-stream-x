@@ -71,6 +71,7 @@ import fr.ahmad.tclstreamx.data.db.ChannelEntity
 import fr.ahmad.tclstreamx.data.db.ContentKind
 import fr.ahmad.tclstreamx.data.m3u.M3uParser
 import fr.ahmad.tclstreamx.player.Lineup
+import fr.ahmad.tclstreamx.data.sports.MatchChannels
 
 /** Opens the official app's page in the Play Store; nothing is ever played from here. */
 /** Opens an official app when it is installed (TV launcher entry first), its store page otherwise. */
@@ -351,10 +352,14 @@ private val BROADCASTER_NAMES = mapOf(
     "thmanyah" to listOf("thmanyah", "ثمانية"),
 )
 private const val MAX_PACKAGE_CHANNELS = 10
+private const val MAX_CANDIDATES = 60
+
+/** Arabic feeds of a match's broadcaster, the ones the TV guide shows it on, and whether the guide covers them. */
+private class MatchFeeds(val channels: List<ChannelEntity>, val onAir: Set<String>, val guideKnown: Boolean)
 
 /**
  * Channels of the user's own playlists that carry a match: the Arabic broadcaster of its league (beIN SPORTS,
- * SSC, Thmanyah...), Arabic channels first. One press plays the channel; up/down then moves through the
+ * SSC, Thmanyah...), Arabic feeds only, the one the TV guide shows the match on first. One press plays the channel; up/down then moves through the
  * broadcaster's other channels of the same category (beIN 1, 2, 3...).
  */
 @Composable
@@ -363,22 +368,36 @@ private fun WhereToWatch(m: Match, modifier: Modifier, navigator: Navigator, pla
     val context = LocalContext.current
     val c = (context.applicationContext as TclApp).container
     val broadcasters = remember(m.leagueId) { c.sports.arabicBroadcastersFor(m.leagueId) }
-    val channels by produceState<List<ChannelEntity>?>(initialValue = null, m.leagueId) {
+    val found by produceState<MatchFeeds?>(initialValue = null, m.id) {
         val dao = c.db.channels()
-        val found = LinkedHashMap<String, ChannelEntity>()
+        // Arabic feeds of the broadcaster only: never the French, US or Turkish beIN.
+        val candidates = LinkedHashMap<String, ChannelEntity>()
         for (b in broadcasters) {
             val key = BROADCASTER_NAMES.keys.firstOrNull { M3uParser.normalize(b).contains(it) }
             val names = (BROADCASTER_NAMES[key] ?: listOf(b.substringBefore(" ("))).map { M3uParser.normalize(it) }
             for (name in names) {
-                // Arabic channels first, then any channel with that name.
-                val hits = dao.searchFiltered(name, ContentKind.LIVE, 0, "ar", 0, MAX_PACKAGE_CHANNELS)
-                    .ifEmpty { dao.searchFiltered(name, ContentKind.LIVE, 0, null, 0, MAX_PACKAGE_CHANNELS) }
-                hits.forEach { found.putIfAbsent(it.channelKey, it) }
-                if (found.size >= MAX_PACKAGE_CHANNELS) break
+                dao.searchFiltered(name, ContentKind.LIVE, 0, null, 0, MAX_CANDIDATES)
+                    .filter { MatchChannels.isArabicFeed(it) }
+                    .forEach { candidates.putIfAbsent(it.channelKey, it) }
             }
         }
-        value = found.values.take(MAX_PACKAGE_CHANNELS)
+        // The TV guide says which of them shows this match: a programme around kick-off naming a team.
+        val kickoff = m.start.toEpochMilli()
+        val epg = c.db.epg()
+        var guideKnown = false
+        val onAir = mutableSetOf<String>()
+        for (ch in candidates.values) {
+            val tvg = ch.tvgId?.takeIf { it.isNotBlank() } ?: continue
+            val programmes = epg.inRange(tvg, kickoff - 20 * 60_000L, kickoff + 30 * 60_000L)
+            if (programmes.isNotEmpty()) guideKnown = true
+            if (programmes.any { MatchChannels.mentionsMatch(it.title + " " + it.description.orEmpty(), m.home.name, m.away.name) }) {
+                onAir += ch.channelKey
+            }
+        }
+        val ordered = candidates.values.sortedByDescending { it.channelKey in onAir }.take(MAX_PACKAGE_CHANNELS)
+        value = MatchFeeds(ordered, onAir, guideKnown)
     }
+    val channels = found?.channels
     val first = remember { FocusRequester() }
     LaunchedEffect(m.id, channels) { runCatching { first.requestFocus() } }
     BackHandler(onBack = onClose)
@@ -394,7 +413,15 @@ private fun WhereToWatch(m: Match, modifier: Modifier, navigator: Navigator, pla
         when {
             list == null -> Text(stringResource(R.string.sports_package_searching), style = type.body)
             list.isEmpty() -> Text(stringResource(R.string.sports_package_none, broadcasters.joinToString(" / ")), style = type.body)
-            else -> list.forEachIndexed { i, ch ->
+            else -> {
+                val feeds = found!!
+                if (feeds.onAir.isEmpty()) {
+                    Text(
+                        stringResource(if (feeds.guideKnown) R.string.sports_guide_unknown else R.string.sports_guide_missing),
+                        style = type.bodySmall.copy(color = Palette.Caution),
+                    )
+                }
+                list.forEachIndexed { i, ch ->
                 TallyRow(
                     onClick = {
                         playback.play(PlayItem.fromChannel(ch, Lineup(ch.playlistId, ch.groupTitle.ifBlank { null }, false, ContentKind.LIVE)))
@@ -405,7 +432,9 @@ private fun WhereToWatch(m: Match, modifier: Modifier, navigator: Navigator, pla
                     Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         StatusDot(StreamStatus.of(ch.status))
                         Text(ch.name, style = type.title, modifier = Modifier.weight(1f).padding(start = 10.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (ch.channelKey in feeds.onAir) Text(stringResource(R.string.sports_on_air), style = type.label.copy(color = Palette.Tally), maxLines = 1)
                     }
+                }
                 }
             }
         }

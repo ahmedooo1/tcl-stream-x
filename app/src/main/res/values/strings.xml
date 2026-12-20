@@ -92,6 +92,9 @@
     <string name="sports_package_title">Chaînes de votre playlist</string>
     <string name="sports_package_searching">Recherche dans vos playlists…</string>
     <string name="sports_package_none">Aucune chaîne %1$s trouvée dans vos playlists</string>
+    <string name="sports_on_air">▶ Diffuse le match</string>
+    <string name="sports_guide_unknown">Le guide TV ne dit pas quelle chaîne diffuse ce match : essayez-les.</string>
+    <string name="sports_guide_missing">Ajoutez le guide TV (EPG) dans Réglages pour trouver la chaîne qui diffuse le match.</string>
     <string name="sports_where">Où regarder légalement</string>
     <string name="sports_unverified">À confirmer localement</string>
     <string name="sports_unknown_rights">Diffuseur non renseigné pour votre région</string>
