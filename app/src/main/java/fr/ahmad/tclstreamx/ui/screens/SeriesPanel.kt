@@ -36,12 +36,15 @@ import fr.ahmad.tclstreamx.TclApp
 import fr.ahmad.tclstreamx.data.db.ChannelEntity
 import fr.ahmad.tclstreamx.data.xtream.XtreamEpisode
 import fr.ahmad.tclstreamx.data.xtream.XtreamSeriesInfo
+import fr.ahmad.tclstreamx.player.MAX_UP_NEXT
 import fr.ahmad.tclstreamx.player.PlayItem
+import fr.ahmad.tclstreamx.player.xtreamEpisodeItem
 import fr.ahmad.tclstreamx.ui.components.TallyRow
 import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import java.io.IOException
-import java.util.Locale
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * Seasons and episodes of a series from an Xtream account. They are fetched from the panel only
@@ -69,13 +72,7 @@ fun SeriesPanel(series: ChannelEntity, modifier: Modifier, onClose: () -> Unit, 
     val episodes = info?.episodes.orEmpty().filter { it.season == season }
     LaunchedEffect(season, info) { if (episodes.isNotEmpty()) runCatching { firstEpisode.requestFocus() } }
 
-    fun itemFor(ep: XtreamEpisode): PlayItem? {
-        val ref = c.xtream.episodeRef(series.url, ep) ?: return null
-        val code = "S%02dE%02d".format(Locale.ROOT, ep.season, ep.number)
-        val title = listOf(series.name, code, ep.title.takeIf { it.isNotBlank() && !it.contains(series.name, true) })
-            .filterNotNull().joinToString(" · ")
-        return PlayItem(key = "${series.channelKey}:e${ep.id}", title = title, urls = listOf(ref), isLive = false, poster = ep.image ?: series.logo)
-    }
+    fun itemFor(ep: XtreamEpisode): PlayItem? = xtreamEpisodeItem(c.xtream, series, ep)
 
     fun play(ep: XtreamEpisode) {
         val all = info?.episodes.orEmpty()
@@ -85,8 +82,9 @@ fun SeriesPanel(series: ChannelEntity, modifier: Modifier, onClose: () -> Unit, 
         onPlay(itemFor(ep)?.copy(upNext = upNext) ?: return)
     }
 
+    val focusListState = rememberLazyListState()
     LazyColumn(
-        modifier.widthIn(max = 520.dp).fillMaxWidth(0.94f).fillMaxHeight().background(Palette.Graphite).padding(24.dp),
+        modifier.widthIn(max = 520.dp).fillMaxWidth(0.94f).fillMaxHeight().background(Palette.Graphite).padding(24.dp).remoteListFocus(focusListState), state = focusListState,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item { Text(series.name, style = type.headline, maxLines = 3, overflow = TextOverflow.Ellipsis) }
@@ -146,4 +144,3 @@ fun SeriesPanel(series: ChannelEntity, modifier: Modifier, onClose: () -> Unit, 
     }
 }
 
-private const val MAX_UP_NEXT = 60

@@ -3,26 +3,25 @@ package fr.ahmad.tclstreamx.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import kotlinx.coroutines.delay
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,6 +40,7 @@ import fr.ahmad.tclstreamx.data.db.ChannelEntity
 import fr.ahmad.tclstreamx.data.db.ContentKind
 import fr.ahmad.tclstreamx.data.db.GroupHit
 import fr.ahmad.tclstreamx.data.db.StreamStatus
+import fr.ahmad.tclstreamx.data.db.firstOfLineup
 import fr.ahmad.tclstreamx.data.m3u.M3uParser
 import fr.ahmad.tclstreamx.data.xtream.XtreamRepository
 import fr.ahmad.tclstreamx.player.PlayItem
@@ -53,6 +53,9 @@ import fr.ahmad.tclstreamx.ui.nav.Navigator
 import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import fr.ahmad.tclstreamx.ui.theme.screenPadding
+import kotlinx.coroutines.delay
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 private data class SearchResults(val live: List<ChannelEntity>, val movies: List<ChannelEntity>, val series: List<ChannelEntity>) {
     val isEmpty get() = live.isEmpty() && movies.isEmpty() && series.isEmpty()
@@ -118,8 +121,9 @@ fun SearchScreen(navigator: Navigator, playback: PlaybackController) {
     }
 
     Box(Modifier.fillMaxSize()) {
+        val focusListState = rememberLazyListState()
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().remoteListFocus(focusListState), state = focusListState,
             contentPadding = screenPadding(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {

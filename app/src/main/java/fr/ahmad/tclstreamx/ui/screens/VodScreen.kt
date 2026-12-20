@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -47,9 +47,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
@@ -58,6 +60,8 @@ import fr.ahmad.tclstreamx.TclApp
 import fr.ahmad.tclstreamx.data.db.ChannelEntity
 import fr.ahmad.tclstreamx.data.db.ContentKind
 import fr.ahmad.tclstreamx.data.db.GroupCount
+import fr.ahmad.tclstreamx.data.db.firstOfLineup
+import fr.ahmad.tclstreamx.data.db.pagingSorted
 import fr.ahmad.tclstreamx.data.m3u.M3uParser
 import fr.ahmad.tclstreamx.data.vod.Genre
 import fr.ahmad.tclstreamx.data.vod.VodFile
@@ -75,10 +79,13 @@ import fr.ahmad.tclstreamx.ui.nav.Navigator
 import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import fr.ahmad.tclstreamx.ui.theme.isCompactWidth
+import java.io.IOException
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.io.IOException
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /** One subsection of Films / Séries / Animation. */
 private sealed interface VodSection {
@@ -184,8 +191,9 @@ fun VodScreen(shelf: VodShelf, navigator: Navigator, playback: PlaybackControlle
         }
     } else {
         Row(Modifier.fillMaxSize().padding(top = 28.dp)) {
+            val focusListState11 = rememberLazyListState()
             LazyColumn(
-                Modifier.width(260.dp).fillMaxHeight().padding(start = 12.dp).focusRestorer(),
+                Modifier.width(260.dp).fillMaxHeight().padding(start = 12.dp).remoteListFocus(focusListState11).focusRestorer(), state = focusListState11,
                 contentPadding = PaddingValues(bottom = 32.dp),
             ) {
                 item { Text(title, style = type.display, modifier = Modifier.padding(start = 14.dp, bottom = 12.dp)) }
@@ -296,9 +304,10 @@ private val GRID = GridCells.Adaptive(minSize = 156.dp)
 private fun CategoryChannels(category: String, navigator: Navigator, playback: PlaybackController) {
     val c = (LocalContext.current.applicationContext as TclApp).container
     val rows by remember(category) { c.db.channels().observeCategory(category) }.collectAsState(initial = emptyList())
+    val focusListState10 = rememberLazyGridState()
     LazyVerticalGrid(
         columns = GRID,
-        modifier = Modifier.fillMaxSize().focusRestorer(),
+        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState10, leaveUpward = true).focusRestorer(), state = focusListState10,
         contentPadding = GRID_PADDING,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -327,16 +336,17 @@ private fun PlaylistMovies(group: String, region: String?, navigator: Navigator,
         }.flow
     }
     val paged = flow.collectAsLazyPagingItems()
+    val focusListState9 = rememberLazyGridState()
     LazyVerticalGrid(
         columns = GRID,
-        modifier = Modifier.fillMaxSize().focusRestorer(),
+        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState9, leaveUpward = true).focusRestorer(), state = focusListState9,
         contentPadding = GRID_PADDING,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
-                GridTitle(group, stringResource(R.string.vod_items, paged.itemCount))
+                GridTitle(group, if (paged.isFirstLoad()) stringResource(R.string.vod_loading) else stringResource(R.string.vod_items, paged.itemCount))
                 SortChips(sort) { sort = it }
             }
         }
@@ -349,6 +359,9 @@ private fun PlaylistMovies(group: String, region: String?, navigator: Navigator,
         }
     }
 }
+
+/** Nothing shown yet and the first page still loading: say "loading" rather than "0 titles". */
+private fun LazyPagingItems<*>.isFirstLoad(): Boolean = itemCount == 0 && loadState.refresh is LoadState.Loading
 
 private data class Show(val name: String, val logo: String?, val episodes: List<ChannelEntity>)
 
@@ -380,16 +393,17 @@ private fun AccountShows(group: String, region: String?, navigator: Navigator, p
     val paged = flow.collectAsLazyPagingItems()
     var open by remember(group) { mutableStateOf<ChannelEntity?>(null) }
     Box(Modifier.fillMaxSize()) {
+        val focusListState8 = rememberLazyGridState()
         LazyVerticalGrid(
             columns = GRID,
-            modifier = Modifier.fillMaxSize().focusRestorer(),
+            modifier = Modifier.fillMaxSize().remoteListFocus(focusListState8, leaveUpward = true).focusRestorer(), state = focusListState8,
             contentPadding = GRID_PADDING,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    GridTitle(group, stringResource(R.string.vod_shows, paged.itemCount))
+                    GridTitle(group, if (paged.isFirstLoad()) stringResource(R.string.vod_loading) else stringResource(R.string.vod_shows, paged.itemCount))
                     SortChips(sort) { sort = it }
                 }
             }
@@ -422,9 +436,10 @@ private fun PlaylistEpisodeShows(group: String, navigator: Navigator, playback: 
     }
     val list = shows
     Box(Modifier.fillMaxSize()) {
+    val focusListState7 = rememberLazyGridState()
     LazyVerticalGrid(
         columns = GRID,
-        modifier = Modifier.fillMaxSize().focusRestorer(),
+        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState7, leaveUpward = true).focusRestorer(), state = focusListState7,
         contentPadding = GRID_PADDING,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -468,8 +483,9 @@ private fun EpisodesPanel(
     val first = remember { FocusRequester() }
     BackHandler(onBack = onClose)
     LaunchedEffect(show.name) { runCatching { first.requestFocus() } }
+    val focusListState6 = rememberLazyListState()
     LazyColumn(
-        modifier.widthIn(max = 460.dp).fillMaxWidth(0.92f).fillMaxHeight().background(Palette.Graphite).padding(24.dp),
+        modifier.widthIn(max = 460.dp).fillMaxWidth(0.92f).fillMaxHeight().background(Palette.Graphite).padding(24.dp).remoteListFocus(focusListState6), state = focusListState6,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item { Text(show.name, style = type.headline) }
@@ -525,9 +541,10 @@ private fun ArchiveGrid(shelf: VodShelf, genre: Genre, navigator: Navigator, pla
     }
     LaunchedEffect(genre) { load(reset = true) }
 
+    val focusListState5 = rememberLazyGridState()
     LazyVerticalGrid(
         columns = GRID,
-        modifier = Modifier.fillMaxSize().focusRestorer(),
+        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState5, leaveUpward = true).focusRestorer(), state = focusListState5,
         contentPadding = GRID_PADDING,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -585,9 +602,10 @@ private fun OpenFilmsGrid(shelf: VodShelf, navigator: Navigator, playback: Playb
             VodShelf.SERIES -> false
         }
     }.map { VodItem(it.key, it.title, it.year.toString(), it.poster, null, it.license, directUrl = it.url) }
+    val focusListState4 = rememberLazyGridState()
     LazyVerticalGrid(
         columns = GRID,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState4, leaveUpward = true), state = focusListState4,
         contentPadding = GRID_PADDING,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -607,9 +625,10 @@ private fun ServicesGrid() {
     val context = LocalContext.current
     val c = (context.applicationContext as TclApp).container
     val type = LocalTallyType.current
+    val focusListState3 = rememberLazyGridState()
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 220.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState3, leaveUpward = true), state = focusListState3,
         contentPadding = GRID_PADDING,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -695,8 +714,9 @@ private fun DetailPanel(vod: VodItem, modifier: Modifier, onClose: () -> Unit, o
         }
     }
     LaunchedEffect(files) { if (!files.isNullOrEmpty()) runCatching { first.requestFocus() } }
+    val focusListState2 = rememberLazyListState()
     LazyColumn(
-        modifier.widthIn(max = 460.dp).fillMaxWidth(0.92f).fillMaxHeight().background(Palette.Graphite).padding(24.dp),
+        modifier.widthIn(max = 460.dp).fillMaxWidth(0.92f).fillMaxHeight().background(Palette.Graphite).padding(24.dp).remoteListFocus(focusListState2), state = focusListState2,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { Text(vod.title, style = type.headline) }
@@ -813,8 +833,9 @@ private fun FeaturedHome(
     }
 
     Box(Modifier.fillMaxSize()) {
+        val focusListState = rememberLazyListState()
         LazyColumn(
-            Modifier.fillMaxSize().focusRestorer(),
+            Modifier.fillMaxSize().remoteListFocus(focusListState, leaveUpward = true).focusRestorer(), state = focusListState,
             contentPadding = PaddingValues(bottom = 48.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 18.dp else 24.dp),
         ) {

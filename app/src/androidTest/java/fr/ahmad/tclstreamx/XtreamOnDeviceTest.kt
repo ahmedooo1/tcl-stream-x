@@ -4,6 +4,8 @@ import androidx.media3.common.Player
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.ahmad.tclstreamx.data.db.ContentKind
+import fr.ahmad.tclstreamx.data.db.firstOfLineup
+import fr.ahmad.tclstreamx.data.db.next
 import fr.ahmad.tclstreamx.data.m3u.M3uParser
 import fr.ahmad.tclstreamx.player.Lineup
 import fr.ahmad.tclstreamx.player.PlayItem

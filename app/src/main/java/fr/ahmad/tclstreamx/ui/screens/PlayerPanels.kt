@@ -90,6 +90,8 @@ import fr.ahmad.tclstreamx.data.db.StreamStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 // Overlays, panels and helpers of the player screen (PlayerScreen.kt).
 
@@ -257,7 +259,8 @@ internal fun ChannelPanel(live: LiveViewModel, playback: PlaybackController, mod
     val first = remember { FocusRequester() }
     LaunchedEffect(paged.itemCount > 0) { if (paged.itemCount > 0) runCatching { first.requestFocus() } }
     Column(modifier.widthIn(max = 420.dp).fillMaxWidth(0.88f).fillMaxHeight().background(Palette.Graphite.copy(alpha = 0.96f)).padding(vertical = 24.dp)) {
-        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+        val focusListState2 = rememberLazyListState()
+        LazyColumn(modifier = Modifier.remoteListFocus(focusListState2), state = focusListState2, contentPadding = PaddingValues(bottom = 24.dp)) {
             items(count = paged.itemCount, key = paged.itemKey { it.id }) { i ->
                 val ch = paged[i] ?: return@items
                 TallyRow(
@@ -292,8 +295,9 @@ internal fun OptionsPanel(playback: PlaybackController, modifier: Modifier, onRe
         PlaybackController.OFF -> off
         else -> o.label
     }
+    val focusListState = rememberLazyListState()
     LazyColumn(
-        modifier.widthIn(max = 400.dp).fillMaxWidth(0.88f).fillMaxHeight().background(Palette.Graphite.copy(alpha = 0.96f)),
+        modifier.widthIn(max = 400.dp).fillMaxWidth(0.88f).fillMaxHeight().background(Palette.Graphite.copy(alpha = 0.96f)).remoteListFocus(focusListState), state = focusListState,
         contentPadding = PaddingValues(vertical = 24.dp),
     ) {
         item {

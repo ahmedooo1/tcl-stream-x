@@ -27,6 +27,21 @@ private const val LINEUP = """
     AND $UNLOCKED
 """
 
+/**
+ * The same filter for one named group. A separate query because SQLite plans a statement once: with
+ * "(:grp IS NULL OR c.groupTitle = :grp)" it cannot use the (kind, groupTitle, position) index, so opening a
+ * category scanned and sorted every entry of the section (all the series of an account) for each page.
+ * "c.groupTitle = :grp" reads only that group's rows from the index.
+ */
+private const val LINEUP_IN_GROUP = """
+    c.kind = :kind
+    AND c.groupTitle = :grp
+    AND (:playlistId = 0 OR c.playlistId = :playlistId)
+    AND (:fav = 0 OR c.channelKey IN (SELECT channelKey FROM favorites))
+    AND (:region IS NULL OR c.country = :region OR c.language = :region)
+    AND $UNLOCKED
+"""
+
 @Dao
 interface PlaylistDao {
     @Query("SELECT * FROM playlists ORDER BY kind = 'BUILTIN' DESC, id")
@@ -67,10 +82,16 @@ interface ChannelDao {
     suspend fun deleteForPlaylist(playlistId: Long)
 
     @Query("SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP ORDER BY c.playlistId, c.position")
-    fun paging(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?): PagingSource<Int, ChannelEntity>
+    fun pagingAny(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?): PagingSource<Int, ChannelEntity>
+
+    @Query("SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP_IN_GROUP ORDER BY c.playlistId, c.position")
+    fun pagingInGroup(playlistId: Long, grp: String, fav: Int, kind: Int, region: String?): PagingSource<Int, ChannelEntity>
 
     @Query("SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP ORDER BY c.playlistId, c.position LIMIT :limit")
-    suspend fun firstOfLineup(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, limit: Int): List<ChannelEntity>
+    suspend fun firstOfLineupAny(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, limit: Int): List<ChannelEntity>
+
+    @Query("SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP_IN_GROUP ORDER BY c.playlistId, c.position LIMIT :limit")
+    suspend fun firstOfLineupInGroup(playlistId: Long, grp: String, fav: Int, kind: Int, region: String?, limit: Int): List<ChannelEntity>
 
     @Query(
         """SELECT c.groupTitle AS groupTitle, COUNT(*) AS count FROM channels c $ACTIVE
@@ -120,20 +141,40 @@ interface ChannelDao {
            AND (c.playlistId > :fromPlaylist OR (c.playlistId = :fromPlaylist AND c.position > :fromPosition))
            ORDER BY c.playlistId, c.position LIMIT 1"""
     )
-    suspend fun next(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, fromPlaylist: Long, fromPosition: Int): ChannelEntity?
+    suspend fun nextAny(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, fromPlaylist: Long, fromPosition: Int): ChannelEntity?
+
+    @Query(
+        """SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP_IN_GROUP
+           AND (c.playlistId > :fromPlaylist OR (c.playlistId = :fromPlaylist AND c.position > :fromPosition))
+           ORDER BY c.playlistId, c.position LIMIT 1"""
+    )
+    suspend fun nextInGroup(playlistId: Long, grp: String, fav: Int, kind: Int, region: String?, fromPlaylist: Long, fromPosition: Int): ChannelEntity?
 
     @Query(
         """SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP
            AND (c.playlistId < :fromPlaylist OR (c.playlistId = :fromPlaylist AND c.position < :fromPosition))
            ORDER BY c.playlistId DESC, c.position DESC LIMIT 1"""
     )
-    suspend fun previous(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, fromPlaylist: Long, fromPosition: Int): ChannelEntity?
+    suspend fun previousAny(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, fromPlaylist: Long, fromPosition: Int): ChannelEntity?
+
+    @Query(
+        """SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP_IN_GROUP
+           AND (c.playlistId < :fromPlaylist OR (c.playlistId = :fromPlaylist AND c.position < :fromPosition))
+           ORDER BY c.playlistId DESC, c.position DESC LIMIT 1"""
+    )
+    suspend fun previousInGroup(playlistId: Long, grp: String, fav: Int, kind: Int, region: String?, fromPlaylist: Long, fromPosition: Int): ChannelEntity?
 
     @Query(
         """SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP
            ORDER BY c.playlistId DESC, c.position DESC LIMIT 1"""
     )
-    suspend fun lastOfLineup(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?): ChannelEntity?
+    suspend fun lastOfLineupAny(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?): ChannelEntity?
+
+    @Query(
+        """SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP_IN_GROUP
+           ORDER BY c.playlistId DESC, c.position DESC LIMIT 1"""
+    )
+    suspend fun lastOfLineupInGroup(playlistId: Long, grp: String, fav: Int, kind: Int, region: String?): ChannelEntity?
 
     @Query("SELECT c.* FROM channels c $ACTIVE WHERE c.playlistId = :playlistId AND c.position = :number LIMIT 1")
     suspend fun byNumber(playlistId: Long, number: Int): ChannelEntity?
@@ -228,13 +269,28 @@ interface ChannelDao {
                     CASE WHEN :sort = 3 THEN -c.rating END,
                     c.playlistId, c.position"""
     )
-    fun pagingSorted(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, sort: Int): PagingSource<Int, ChannelEntity>
+    fun pagingSortedAny(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, sort: Int): PagingSource<Int, ChannelEntity>
+
+    @Query(
+        """SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP_IN_GROUP
+           ORDER BY CASE WHEN :sort = 1 THEN c.nameNorm END,
+                    CASE WHEN :sort = 2 THEN -c.addedAt END,
+                    CASE WHEN :sort = 3 THEN -c.rating END,
+                    c.playlistId, c.position"""
+    )
+    fun pagingSortedInGroup(playlistId: Long, grp: String, fav: Int, kind: Int, region: String?, sort: Int): PagingSource<Int, ChannelEntity>
 
     @Query(
         """SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP
            ORDER BY c.statusCheckedAt, c.position LIMIT :limit"""
     )
-    suspend fun stalest(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, limit: Int): List<ChannelEntity>
+    suspend fun stalestAny(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, limit: Int): List<ChannelEntity>
+
+    @Query(
+        """SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP_IN_GROUP
+           ORDER BY c.statusCheckedAt, c.position LIMIT :limit"""
+    )
+    suspend fun stalestInGroup(playlistId: Long, grp: String, fav: Int, kind: Int, region: String?, limit: Int): List<ChannelEntity>
 
     @Query("UPDATE channels SET status = :status, statusDetail = :detail, statusCheckedAt = :checkedAt WHERE channelKey = :key")
     suspend fun updateStatus(key: String, status: Int, detail: String?, checkedAt: Long)
@@ -336,3 +392,30 @@ interface VodProgressDao {
     @Query("DELETE FROM vod_progress")
     suspend fun clear()
 }
+
+/*
+ * Lineup queries by their usual names: one named group goes to the indexed "InGroup" query, every group to the
+ * general one. Callers keep a single entry point (group = null means every group).
+ */
+fun ChannelDao.paging(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?): PagingSource<Int, ChannelEntity> =
+    if (grp == null) pagingAny(playlistId, null, fav, kind, region) else pagingInGroup(playlistId, grp, fav, kind, region)
+
+fun ChannelDao.pagingSorted(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, sort: Int): PagingSource<Int, ChannelEntity> =
+    if (grp == null) pagingSortedAny(playlistId, null, fav, kind, region, sort) else pagingSortedInGroup(playlistId, grp, fav, kind, region, sort)
+
+suspend fun ChannelDao.firstOfLineup(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, limit: Int): List<ChannelEntity> =
+    if (grp == null) firstOfLineupAny(playlistId, null, fav, kind, region, limit) else firstOfLineupInGroup(playlistId, grp, fav, kind, region, limit)
+
+suspend fun ChannelDao.next(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, fromPlaylist: Long, fromPosition: Int): ChannelEntity? =
+    if (grp == null) nextAny(playlistId, null, fav, kind, region, fromPlaylist, fromPosition)
+    else nextInGroup(playlistId, grp, fav, kind, region, fromPlaylist, fromPosition)
+
+suspend fun ChannelDao.previous(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, fromPlaylist: Long, fromPosition: Int): ChannelEntity? =
+    if (grp == null) previousAny(playlistId, null, fav, kind, region, fromPlaylist, fromPosition)
+    else previousInGroup(playlistId, grp, fav, kind, region, fromPlaylist, fromPosition)
+
+suspend fun ChannelDao.lastOfLineup(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?): ChannelEntity? =
+    if (grp == null) lastOfLineupAny(playlistId, null, fav, kind, region) else lastOfLineupInGroup(playlistId, grp, fav, kind, region)
+
+suspend fun ChannelDao.stalest(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, limit: Int): List<ChannelEntity> =
+    if (grp == null) stalestAny(playlistId, null, fav, kind, region, limit) else stalestInGroup(playlistId, grp, fav, kind, region, limit)

@@ -4,6 +4,7 @@ import fr.ahmad.tclstreamx.data.db.AppDatabase
 import fr.ahmad.tclstreamx.data.db.ChannelEntity
 import fr.ahmad.tclstreamx.data.db.ContentKind
 import fr.ahmad.tclstreamx.data.db.StreamStatus
+import fr.ahmad.tclstreamx.data.db.stalest
 import fr.ahmad.tclstreamx.data.xtream.XtreamUrls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

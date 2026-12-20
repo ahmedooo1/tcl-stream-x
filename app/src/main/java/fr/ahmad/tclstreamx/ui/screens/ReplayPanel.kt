@@ -42,6 +42,8 @@ import java.io.IOException
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /**
  * Replay (catch-up) of a live channel whose subscription keeps past programmes: one tab per day,
@@ -70,8 +72,9 @@ fun ReplayPanel(channel: ChannelEntity, modifier: Modifier, onClose: () -> Unit,
     LaunchedEffect(days) { if (days.isNotEmpty() && day !in days) day = days.first() }
     LaunchedEffect(shown.size, day) { if (shown.isNotEmpty()) runCatching { firstRow.requestFocus() } }
 
+    val focusListState = rememberLazyListState()
     LazyColumn(
-        modifier.widthIn(max = 520.dp).fillMaxWidth(0.94f).fillMaxHeight().background(Palette.Graphite.copy(alpha = 0.97f)).padding(22.dp),
+        modifier.widthIn(max = 520.dp).fillMaxWidth(0.94f).fillMaxHeight().background(Palette.Graphite.copy(alpha = 0.97f)).padding(22.dp).remoteListFocus(focusListState), state = focusListState,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item { Text(stringResource(R.string.replay_title), style = type.headline) }

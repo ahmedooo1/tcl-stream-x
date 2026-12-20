@@ -45,6 +45,8 @@ import fr.ahmad.tclstreamx.ui.nav.Navigator
 import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.screenPadding
 import fr.ahmad.tclstreamx.ui.theme.Palette
+import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 private val VIDEO_PERMISSION =
     if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -74,8 +76,9 @@ fun LocalScreen(navigator: Navigator, playback: PlaybackController) {
         runCatching { first.requestFocus() }
     }
 
+    val focusListState = rememberLazyListState()
     LazyColumn(
-        Modifier.fillMaxSize().focusRestorer(),
+        Modifier.fillMaxSize().remoteListFocus(focusListState).focusRestorer(), state = focusListState,
         contentPadding = screenPadding(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
