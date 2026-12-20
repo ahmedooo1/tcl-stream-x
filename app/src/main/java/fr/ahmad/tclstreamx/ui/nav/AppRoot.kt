@@ -77,6 +77,8 @@ import fr.ahmad.tclstreamx.ui.screens.VodScreen
 import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import fr.ahmad.tclstreamx.ui.theme.isCompactWidth
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 
 object Routes {
     const val HOME = "home"
@@ -284,10 +286,13 @@ private fun Rail(current: String, onSelect: (String) -> Unit, onOpen: (Boolean) 
             .background(Palette.Graphite)
             .onFocusChanged { expanded = it.hasFocus; onOpen(it.hasFocus) }
             .focusProperties { enter = { requesters[selectedIndex] } }
-            .padding(vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            // Ten sections are a little taller than a 1080p TV (540 dp): Réglages, the last one, was
+            // below the screen. Compact rows, and the rail scrolls to the focused entry if needed.
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        Row(Modifier.padding(start = 18.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.foundation.Image(
                 androidx.compose.ui.res.painterResource(R.drawable.logo_mark),
                 contentDescription = null,
@@ -303,7 +308,7 @@ private fun Rail(current: String, onSelect: (String) -> Unit, onOpen: (Boolean) 
             TallyRow(
                 onClick = { onSelect(item.route) },
                 selected = selected,
-                modifier = Modifier.fillMaxWidth().height(48.dp).focusRequester(requesters[i]),
+                modifier = Modifier.fillMaxWidth().height(44.dp).focusRequester(requesters[i]),
             ) { focused ->
                 Row(Modifier.fillMaxSize().padding(start = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(item.icon, if (focused || selected) Palette.Text else Palette.TextFaint)
@@ -320,7 +325,7 @@ private fun Rail(current: String, onSelect: (String) -> Unit, onOpen: (Boolean) 
             }
         }
         if (expanded) {
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(14.dp))
             Column(Modifier.padding(start = 24.dp, end = 12.dp)) {
                 Text(stringResource(R.string.about_made_by), style = type.label.copy(color = Palette.TextFaint), maxLines = 1)
                 Text(fr.ahmad.tclstreamx.ui.components.DEVELOPER_NAME, style = type.label.copy(color = Palette.TextDim), maxLines = 1)

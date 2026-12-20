@@ -71,7 +71,6 @@ import fr.ahmad.tclstreamx.data.db.ChannelEntity
 import fr.ahmad.tclstreamx.data.db.ContentKind
 import fr.ahmad.tclstreamx.data.m3u.M3uParser
 import fr.ahmad.tclstreamx.player.Lineup
-import fr.ahmad.tclstreamx.data.sports.MatchChannels
 
 /** Opens the official app's page in the Play Store; nothing is ever played from here. */
 /** Opens an official app when it is installed (TV launcher entry first), its store page otherwise. */
@@ -126,7 +125,6 @@ fun SportsScreen(navigator: Navigator, playback: PlaybackController) {
     val ownSports by remember { c.db.channels().observeOwnSports(600) }.collectAsState(initial = emptyList())
     val freeChannels = ownSports + builtinSports
     var result by remember { mutableStateOf<SportsResult?>(null) }
-    var selected by remember { mutableStateOf<Match?>(null) }
 
     LaunchedEffect(Unit) { result = c.sports.schedule() }
 
@@ -172,9 +170,8 @@ fun SportsScreen(navigator: Navigator, playback: PlaybackController) {
                 if (r == null) {
                     Text(stringResource(R.string.sports_loading), style = type.body, modifier = Modifier.padding(top = 24.dp))
                 } else {
-                    Schedule(r, region, compact = true, onSelect = { selected = it })
+                    Schedule(r, region, compact = true)
                 }
-                selected?.let { m -> WhereToWatch(m, Modifier.align(Alignment.Center), navigator, playback) { selected = null } }
             }
         }
         return
@@ -238,10 +235,7 @@ fun SportsScreen(navigator: Navigator, playback: PlaybackController) {
             if (r == null) {
                 Text(stringResource(R.string.sports_loading), style = type.body, modifier = Modifier.padding(top = 80.dp))
             } else {
-                Schedule(r, region, compact = false, onSelect = { selected = it })
-            }
-            selected?.let { m ->
-                WhereToWatch(m, Modifier.align(Alignment.CenterEnd), navigator, playback) { selected = null }
+                Schedule(r, region, compact = false)
             }
         }
     }
@@ -249,7 +243,7 @@ fun SportsScreen(navigator: Navigator, playback: PlaybackController) {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun Schedule(r: SportsResult, region: String, compact: Boolean, onSelect: (Match) -> Unit) {
+private fun Schedule(r: SportsResult, region: String, compact: Boolean) {
     val type = LocalTallyType.current
     val c = (LocalContext.current.applicationContext as TclApp).container
     val zone = ZoneId.systemDefault()
@@ -271,8 +265,7 @@ private fun Schedule(r: SportsResult, region: String, compact: Boolean, onSelect
                 Text(label, style = type.title.copy(color = Palette.Tally), modifier = Modifier.padding(top = 20.dp, bottom = 6.dp))
             }
             items(byDay.getValue(day), key = { it.leagueId + it.id }) { m ->
-                val carriers = c.sports.arabicBroadcastersFor(m.leagueId).joinToString(" · ")
-                TallyRow(onClick = { onSelect(m) }, modifier = Modifier.fillMaxWidth().height(if (compact) 92.dp else 64.dp)) {
+                TallyRow(onClick = {}, modifier = Modifier.fillMaxWidth().height(if (compact) 92.dp else 64.dp)) {
                     Column(Modifier.fillMaxSize().padding(horizontal = if (compact) 8.dp else 14.dp), verticalArrangement = Arrangement.Center) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.width(if (compact) 52.dp else 72.dp)) {
@@ -292,18 +285,12 @@ private fun Schedule(r: SportsResult, region: String, compact: Boolean, onSelect
                             if (!compact) {
                                 Column(Modifier.width(190.dp).padding(start = 12.dp)) {
                                     Text(m.leagueName, style = type.mono, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(
-                                        carriers,
-                                        style = type.bodySmall.copy(color = Palette.Text),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
                                 }
                             }
                         }
                         if (compact) {
                             Text(
-                                m.leagueName + " · " + carriers,
+                                m.leagueName,
                                 style = type.mono,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -342,104 +329,3 @@ private fun TeamLogo(url: String?) {
     }
 }
 
-/**
- * Spellings under which a broadcaster's channels appear in playlists (Latin and Arabic), compared with the
- * normalized channel names. "bein sport" also matches "bein sports".
- */
-private val BROADCASTER_NAMES = mapOf(
-    "bein" to listOf("bein sport", "bein", "بي ان سبورت", "بين سبورت"),
-    "ssc" to listOf("ssc", "اس اس سي"),
-    "thmanyah" to listOf("thmanyah", "ثمانية"),
-)
-private const val MAX_PACKAGE_CHANNELS = 10
-private const val MAX_CANDIDATES = 60
-
-/** Arabic feeds of a match's broadcaster, the ones the TV guide shows it on, and whether the guide covers them. */
-private class MatchFeeds(val channels: List<ChannelEntity>, val onAir: Set<String>, val guideKnown: Boolean)
-
-/**
- * Channels of the user's own playlists that carry a match: the Arabic broadcaster of its league (beIN SPORTS,
- * SSC, Thmanyah...), Arabic feeds only, the one the TV guide shows the match on first. One press plays the channel; up/down then moves through the
- * broadcaster's other channels of the same category (beIN 1, 2, 3...).
- */
-@Composable
-private fun WhereToWatch(m: Match, modifier: Modifier, navigator: Navigator, playback: PlaybackController, onClose: () -> Unit) {
-    val type = LocalTallyType.current
-    val context = LocalContext.current
-    val c = (context.applicationContext as TclApp).container
-    val broadcasters = remember(m.leagueId) { c.sports.arabicBroadcastersFor(m.leagueId) }
-    val found by produceState<MatchFeeds?>(initialValue = null, m.id) {
-        val dao = c.db.channels()
-        // Arabic feeds of the broadcaster only: never the French, US or Turkish beIN.
-        val candidates = LinkedHashMap<String, ChannelEntity>()
-        for (b in broadcasters) {
-            val key = BROADCASTER_NAMES.keys.firstOrNull { M3uParser.normalize(b).contains(it) }
-            val names = (BROADCASTER_NAMES[key] ?: listOf(b.substringBefore(" ("))).map { M3uParser.normalize(it) }
-            for (name in names) {
-                dao.searchFiltered(name, ContentKind.LIVE, 0, null, 0, MAX_CANDIDATES)
-                    .filter { MatchChannels.isArabicFeed(it) }
-                    .forEach { candidates.putIfAbsent(it.channelKey, it) }
-            }
-        }
-        // The TV guide says which of them shows this match: a programme around kick-off naming a team.
-        val kickoff = m.start.toEpochMilli()
-        val epg = c.db.epg()
-        var guideKnown = false
-        val onAir = mutableSetOf<String>()
-        for (ch in candidates.values) {
-            val tvg = ch.tvgId?.takeIf { it.isNotBlank() } ?: continue
-            val programmes = epg.inRange(tvg, kickoff - 20 * 60_000L, kickoff + 30 * 60_000L)
-            if (programmes.isNotEmpty()) guideKnown = true
-            if (programmes.any { MatchChannels.mentionsMatch(it.title + " " + it.description.orEmpty(), m.home.name, m.away.name) }) {
-                onAir += ch.channelKey
-            }
-        }
-        val ordered = candidates.values.sortedByDescending { it.channelKey in onAir }.take(MAX_PACKAGE_CHANNELS)
-        value = MatchFeeds(ordered, onAir, guideKnown)
-    }
-    val channels = found?.channels
-    val first = remember { FocusRequester() }
-    LaunchedEffect(m.id, channels) { runCatching { first.requestFocus() } }
-    BackHandler(onBack = onClose)
-    Column(
-        modifier.padding(12.dp).widthIn(max = 420.dp).fillMaxWidth().background(Palette.Graphite).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("${m.home.name} vs ${m.away.name}", style = type.headline)
-        Text(m.leagueName + (m.venue?.let { " · $it" } ?: ""), style = type.bodySmall)
-        Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.sports_package_title) + " · " + broadcasters.joinToString(" / "), style = type.title.copy(color = Palette.Tally))
-        val list = channels
-        when {
-            list == null -> Text(stringResource(R.string.sports_package_searching), style = type.body)
-            list.isEmpty() -> Text(stringResource(R.string.sports_package_none, broadcasters.joinToString(" / ")), style = type.body)
-            else -> {
-                val feeds = found!!
-                if (feeds.onAir.isEmpty()) {
-                    Text(
-                        stringResource(if (feeds.guideKnown) R.string.sports_guide_unknown else R.string.sports_guide_missing),
-                        style = type.bodySmall.copy(color = Palette.Caution),
-                    )
-                }
-                list.forEachIndexed { i, ch ->
-                TallyRow(
-                    onClick = {
-                        playback.play(PlayItem.fromChannel(ch, Lineup(ch.playlistId, ch.groupTitle.ifBlank { null }, false, ContentKind.LIVE)))
-                        navigator.openPlayer()
-                    },
-                    modifier = Modifier.fillMaxWidth().height(46.dp).let { if (i == 0) it.focusRequester(first) else it },
-                ) {
-                    Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        StatusDot(StreamStatus.of(ch.status))
-                        Text(ch.name, style = type.title, modifier = Modifier.weight(1f).padding(start = 10.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (ch.channelKey in feeds.onAir) Text(stringResource(R.string.sports_on_air), style = type.label.copy(color = Palette.Tally), maxLines = 1)
-                    }
-                }
-                }
-            }
-        }
-        TallyRow(onClick = onClose, modifier = Modifier.fillMaxWidth().height(44.dp).let { if (list.isNullOrEmpty()) it.focusRequester(first) else it }) {
-            Text(stringResource(R.string.player_back), style = type.body, modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 14.dp))
-        }
-    }
-}
