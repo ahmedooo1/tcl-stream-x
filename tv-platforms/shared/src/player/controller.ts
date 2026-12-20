@@ -93,6 +93,23 @@ export class PlaybackController {
   private progressTimer: ReturnType<typeof setInterval> | null = null;
   private sleepTimer: ReturnType<typeof setInterval> | null = null;
   private previousLive: PlayItem | null = null;
+  /** Finds the episodes that follow an item started without its queue (set by the app shell). */
+  private upNextFinder: ((item: PlayItem) => Promise<PlayItem[]>) | null = null;
+
+  /**
+   * An episode resumed from "Continue watching" only has its key, title and address: this lets Next,
+   * the next-episode button and the end of the episode carry on with the same series.
+   */
+  setUpNextFinder(finder: (item: PlayItem) => Promise<PlayItem[]>): void { this.upNextFinder = finder; }
+
+  private findUpNext(item: PlayItem): void {
+    const finder = this.upNextFinder;
+    if (!finder || item.isLive || item.upNext.length > 0) return;
+    void finder(item).then((following) => {
+      if (!following.length) return;
+      this.ui.update((u) => (u.item?.key === item.key && u.item.upNext.length === 0 ? { ...u, item: { ...u.item, upNext: following } } : u));
+    }).catch(() => {});
+  }
 
   constructor(
     private readonly player: PlayerAdapter,
@@ -197,6 +214,7 @@ export class PlaybackController {
       return;
     }
     await this.load(!item.isLive);
+    this.findUpNext(item);
     if (item.isLive) {
       await this.db.touchHistory(item.key);
       await this.db.setSetting('lastChannel', item.key);

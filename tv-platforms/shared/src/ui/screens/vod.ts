@@ -43,6 +43,8 @@ const ROW_ITEMS = 24;
 const MAX_SOURCE_ROWS = 40;
 const SORT_MAX = 5000;
 const MAX_EPISODES = 20000;
+/** Titles read to filter a category by name. */
+const MAX_FILTER = 20000;
 
 export function vodScreen(shelf: Shelf) {
   const kinds: ContentKindCode[] = shelf === 'movies' ? [ContentKind.MOVIE] : shelf === 'series' ? [ContentKind.SERIES] : [ContentKind.MOVIE, ContentKind.SERIES];
@@ -129,7 +131,26 @@ export function vodScreen(shelf: Shelf) {
         sections.push({ t: 'open' }); html += row(sections.length - 1, null);
       }
       if (selected >= sections.length) selected = 0;
-      secs.innerHTML = html;
+      // Hundreds of categories: a box to find one by name, instead of scrolling through them all.
+      const filterBox = groups.length > 12
+        ? `<input class="field fx auto sfilter" type="text" style="height:42rem;margin:0 0 6rem" placeholder="${esc(t('vod_sections_filter_hint'))}" autocomplete="off" spellcheck="false">` : '';
+      secs.innerHTML = filterBox + html;
+      const sf = secs.querySelector<HTMLInputElement>('.sfilter');
+      sf?.addEventListener('input', () => {
+        const words = normalize(sf.value).split(' ').filter((w) => w !== '');
+        secs.querySelectorAll<HTMLElement>('[data-k^="sec:"]').forEach((r) => {
+          const sec = sections[Number(r.dataset.k!.substring(4))];
+          const hit = !words.length || sec.t !== 'group' || words.every((w) => normalize(sectionLabel(sec)).includes(w));
+          r.classList.toggle('hidden', !hit);
+        });
+      });
+      sf?.addEventListener('keydown', (e) => {
+        if (e.keyCode === 13 || e.keyCode === 65376) {
+          sf.blur();
+          const firstHit = Array.from(secs.querySelectorAll<HTMLElement>('[data-k^="sec:"]')).find((r) => !r.classList.contains('hidden') && sections[Number(r.dataset.k!.substring(4))].t === 'group');
+          if (firstHit) ctx.focus.focus(firstHit);
+        }
+      });
     }
 
     function renderSource() {
@@ -150,6 +171,14 @@ export function vodScreen(shelf: Shelf) {
       `<div class="card fx" ${attr}="${esc(key)}" style="background:var(--graphite);display:flex;flex-direction:column">
         <div style="position:relative;aspect-ratio:16/10;background:var(--raised);flex:none"><span class="poster-ini">${esc(initialsOf(name))}</span>${img(image)}</div>
         <div style="padding:6rem 10rem 8rem;min-height:0"><div class="t-small auto clamp2" style="color:var(--text)">${esc(name)}</div>${sub ? `<div class="t-mono">${esc(sub)}</div>` : ''}</div></div>`;
+
+    /** Category grids: tall poster (series and film artwork is portrait) and a readable title. */
+    const tallPoster = (ch: Channel) => {
+      picks.set('p:' + ch.channelKey, { t: 'ch', ch });
+      return `<div class="card fx" data-x="p:${esc(ch.channelKey)}" style="height:100%;background:var(--graphite);display:flex;flex-direction:column">
+        <div style="position:relative;flex:1;min-height:0;background:var(--raised)"><span class="poster-ini">${esc(initialsOf(ch.name))}</span>${img(ch.logo)}</div>
+        <div style="padding:8rem 10rem 9rem;flex:none"><div class="t-body auto clamp2" style="color:var(--text);line-height:1.2">${esc(ch.name)}</div>${ch.rating > 0 ? `<div class="t-mono">★ ${ch.rating.toFixed(1)}</div>` : ''}</div></div>`;
+    };
 
     const chPoster = (ch: Channel, attr = 'data-k') => {
       picks.set('p:' + ch.channelKey, { t: 'ch', ch });
@@ -282,34 +311,65 @@ export function vodScreen(shelf: Shelf) {
         if (sample.some((c) => !isXtreamSeries(c.url))) { await renderShows(pl, s, my); return; }
       }
       let sort = 0;
+      let query = '';
       const sortable = s.count <= SORT_MAX;
       const box = h(`<div style="height:100%;display:flex;flex-direction:column"><div class="ghead"></div><div class="ggrid" style="flex:1;min-height:0"></div></div>`);
       content.append(box);
       const head = box.querySelector<HTMLElement>('.ghead')!;
       const gridEl = box.querySelector<HTMLElement>('.ggrid')!;
       const labels: Key[] = ['sort_source', 'sort_name', 'sort_recent', 'sort_rating'];
+      let shown = lu.total;
+      const countText = () => `${t(s.kind === ContentKind.SERIES ? 'vod_shows' : 'vod_items', shown)}  ·  ${t('vod_page_keys')}`;
       const drawHead = () => {
-        head.innerHTML = gridHead(groupLabel(s.group), t(s.kind === ContentKind.SERIES ? 'vod_shows' : 'vod_items', s.count),
-          sortable ? `<div class="chips" data-scroll="x" style="margin-top:6rem">${labels.map((l, i) => `<div class="chip fx${i === sort ? ' selected' : ''}" data-k="sort:${i}">${esc(t(l))}</div>`).join('')}</div>` : '');
+        // Sort chips and the filter box share one row: Down from either goes straight to the titles.
+        head.innerHTML = gridHead(groupLabel(s.group), countText(),
+          `<div style="display:flex;gap:12rem;align-items:center;margin-top:6rem">`
+          + (sortable ? `<div class="chips" data-scroll="x" style="flex:none;max-width:68%">${labels.map((l, i) => `<div class="chip fx${i === sort ? ' selected' : ''}" data-k="sort:${i}">${esc(t(l))}</div>`).join('')}</div>` : '')
+          + `<input class="field fx auto gfilter" type="text" style="height:40rem;flex:1;min-width:140rem" placeholder="${esc(t('vod_filter_hint'))}" autocomplete="off" spellcheck="false" value="${esc(query)}"></div>`);
+        const input = head.querySelector<HTMLInputElement>('.gfilter')!;
+        let timer = 0;
+        input.addEventListener('input', () => {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => { query = input.value; void drawGrid(); }, 300);
+        });
+        input.addEventListener('keydown', (e) => {
+          // Enter or the TV keyboard's "done": close it and go to the first title found.
+          if (e.keyCode === 13 || e.keyCode === 65376) {
+            window.clearTimeout(timer);
+            query = input.value;
+            input.blur();
+            void drawGrid().then(() => { if (list && shown > 0) void list.focusIndex(0, (el) => ctx.focus.focus(el)); });
+          }
+        });
       };
-      let sorted: Channel[] | null = null;
+      let rows: Channel[] | null = null;
       const drawGrid = async () => {
-        list?.destroy();
-        if (sort > 0) {
-          const all = await lu.load(0, SORT_MAX);
+        list?.destroy(); list = null;
+        const words = normalize(query).split(' ').filter((w) => w !== '');
+        if (sort > 0 || words.length) {
+          // Sorting or filtering reads the category once (indexes give only the source order).
+          let all = await lu.load(0, words.length ? MAX_FILTER : SORT_MAX);
+          if (words.length) all = all.filter((c) => words.every((w) => c.nameNorm.includes(w)));
           const cmp: Record<number, (a: Channel, b: Channel) => number> = {
             1: (a, b) => a.nameNorm.localeCompare(b.nameNorm),
             2: (a, b) => b.addedAt - a.addedAt,
             3: (a, b) => b.rating - a.rating,
           };
-          sorted = all.sort(cmp[sort]);
-        } else sorted = null;
+          rows = sort > 0 ? all.sort(cmp[sort]) : all;
+        } else rows = null;
         if (my !== token) return;
+        shown = rows ? rows.length : lu.total;
+        head.querySelector('.t-small.dim')!.textContent = countText();
+        if (shown === 0) {
+          gridEl.innerHTML = `<div class="t-body dim" style="padding:20rem 4rem">${esc(t('vod_filter_none', query))}</div>`;
+          return;
+        }
+        const data = rows;
         // The virtual list owns focus and clicks of its cells: no data-k on them.
         list = new VirtualList<Channel>({
-          rowHeight: 168, columns: 4, gap: 14, total: lu.total, pageSize: 120,
-          load: async (o, l) => (sorted ? sorted.slice(o, o + l) : lu.load(o, l)),
-          render: (c) => chPoster(c, 'data-x').replace('style="background:var(--graphite);', 'style="height:100%;background:var(--graphite);'),
+          rowHeight: 250, columns: 4, gap: 16, total: shown, pageSize: 120,
+          load: async (o, l) => (data ? data.slice(o, o + l) : lu.load(o, l)),
+          render: (c) => tallPoster(c),
           onActivate: (c) => void open({ t: 'ch', ch: c }),
           onLong: (c) => void favoriteDialog(c),
         });
@@ -575,6 +635,20 @@ export function vodScreen(shelf: Shelf) {
       unmount() { alive = false; token++; list?.destroy(); },
       onKey(a) {
         if (a === 'back' && sideOpen()) { closeSide(); return true; }
+        if ((a === 'chup' || a === 'chdown') && !sideOpen()) {
+          const dir = a === 'chdown' ? 1 : -1;
+          const cur = ctx.focus.current;
+          // One screen of titles at a time in a category grid.
+          if (list && cur && list.el.contains(cur)) { void list.jumpPage(list.indexOf(cur), dir, (e) => ctx.focus.focus(e)); return true; }
+          // Ten categories at a time in the category list.
+          if (cur && secs.contains(cur)) {
+            const rows = Array.from(secs.querySelectorAll<HTMLElement>('.fx')).filter((r) => !r.classList.contains('hidden'));
+            const i = rows.indexOf(cur);
+            const next = rows[Math.min(rows.length - 1, Math.max(0, i + dir * 10))];
+            if (next) ctx.focus.focus(next);
+            return true;
+          }
+        }
         return false;
       },
     };

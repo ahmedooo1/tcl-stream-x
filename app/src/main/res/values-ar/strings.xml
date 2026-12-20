@@ -121,6 +121,10 @@
     <string name="vod_no_files">لا يوجد ملف MP4 قابل للتشغيل في هذا العنصر.</string>
     <string name="vod_error">Internet Archive لا يستجيب. أعد المحاولة لاحقًا.</string>
     <string name="vod_search_hint">ابحث عن عنوان</string>
+    <string name="vod_filter_hint">ابحث في هذه الفئة…</string>
+    <string name="vod_filter_none">لا يوجد عنوان يطابق «%1$s»</string>
+    <string name="vod_sections_filter_hint">ابحث عن فئة…</string>
+    <string name="vod_page_keys">CH+ / CH− : الصفحة التالية / السابقة</string>
     <string name="vod_loading">جارٍ التحميل…</string>
     <string name="vod_series_note">مسلسلات تلفزيونية قديمة من الملكية العامة.</string>
     <string name="vod_animation_note">رسوم متحركة من الملكية العامة وأفلام تحريك حرة. للأنمي الحديث استخدم خدمة رسمية (ADN، Crunchyroll…).</string>

@@ -1,7 +1,8 @@
 /**
  * Sports hub (SportsScreen.kt): the sports channels of the user's sources and the free official ones
  * on the leading side, the schedule of the next days with live scores, and for a match the services
- * that hold its rights in the chosen region. Nothing is played from the schedule itself.
+ * that hold its rights in the chosen region. The schedule is information only: the app cannot tell
+ * which channel carries a given match, so a match opens nothing.
  *
  * Difference with Android: the TV cannot open another app's store page from a web app, so the
  * rights holders are listed as text (docs/AUDIT.md).
@@ -99,7 +100,6 @@ export function sportsScreen(ctx: Ctx): Screen {
       for (const m of days.get(d)!) {
         const k = `m:${m.leagueId}:${m.id}`;
         matches.set(k, m);
-        const rights = sports.rightsFor(region(), m.leagueId);
         const status = m.state === 'live' ? `<span class="live-badge">${esc(t('sports_live'))}</span>`
           : m.state === 'finished' ? `<span class="t-mono">${esc(t('sports_finished'))}</span>` : `<span class="t-numeral-s" style="color:var(--text)">${clock(m.start)}</span>`;
         html += `<div class="row fx" data-k="${esc(k)}" style="height:64rem">
@@ -109,27 +109,13 @@ export function sportsScreen(ctx: Ctx): Screen {
           ${teamCell(m.away.name, m.away.logo, false)}
           <div style="width:150rem;flex:none;padding-inline-start:12rem;display:flex;flex-direction:column">
             <span class="t-mono ellipsis">${esc(m.leagueName)}</span>
-            <span class="t-small ellipsis" style="color:${rights?.verified ? 'var(--text)' : 'var(--text-dim)'}">${esc(rights?.destinations.join(' · ') ?? t('sports_unknown_rights'))}</span>
+            
           </div></div>`;
       }
     }
     sched.innerHTML = html;
   }
 
-  function openWhere(m: Match) {
-    whereReturn = ctx.focus.current;
-    const rights = sports.rightsFor(region(), m.leagueId);
-    where.innerHTML = `<div class="t-headline auto">${esc(`${m.home.name} vs ${m.away.name}`)}</div>
-      <div class="t-small dim auto">${esc(m.leagueName + (m.venue ? ` · ${m.venue}` : ''))}</div>
-      <div class="t-title tally" style="margin-top:4rem">${esc(t('sports_where'))}</div>
-      ${rights == null ? `<div class="t-body">${esc(t('sports_unknown_rights'))}</div>` : `
-        ${rights.verified ? '' : `<div class="t-small" style="color:var(--caution)">${esc(t('sports_unverified'))}</div>`}
-        ${rights.destinations.map((d) => `<div class="t-title" style="padding:6rem 0">${esc(d)}</div>`).join('')}
-        ${rights.source ? `<div class="t-mono clamp2">${esc(rights.source)}</div>` : ''}`}
-      <div class="row fx" data-k="close" style="height:44rem"><span class="t-body">${esc(t('player_back'))}</span></div>`;
-    where.classList.remove('hidden');
-    ctx.focus.enter(where);
-  }
   function closeWhere() {
     where.classList.add('hidden');
     ctx.focus.current = null;
@@ -149,7 +135,6 @@ export function sportsScreen(ctx: Ctx): Screen {
     const c = channels.get(k.substring(2));
     if (c) { void ctx.playback.play(itemFromChannel(c, null)); ctx.push('player'); }
   });
-  onActivate(sched, (k) => { const m = matches.get(k); if (m) openWhere(m); });
 
   return {
     el,

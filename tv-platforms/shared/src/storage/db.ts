@@ -128,6 +128,9 @@ export class Db {
       r.onsuccess = () => {
         const c = r.result;
         if (!c || out.length >= limit) { resolve(out); return; }
+        // Without a filter every row counts: jump over the offset in one step instead of reading
+        // each skipped record (page 40 of a category used to read the 4 800 rows before it).
+        if (!filter && skip > 0) { const n = skip; skip = 0; c.advance(n); return; }
         const v = c.value as T;
         if (!filter || filter(v)) {
           if (skip > 0) skip--;

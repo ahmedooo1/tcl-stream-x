@@ -121,6 +121,10 @@
     <string name="vod_no_files">Aucun fichier MP4 lisible dans cet élément.</string>
     <string name="vod_error">Internet Archive ne répond pas. Réessayez plus tard.</string>
     <string name="vod_search_hint">Rechercher un titre</string>
+    <string name="vod_filter_hint">Chercher dans cette catégorie…</string>
+    <string name="vod_filter_none">Aucun titre ne correspond à « %1$s »</string>
+    <string name="vod_sections_filter_hint">Chercher une catégorie…</string>
+    <string name="vod_page_keys">CH+ / CH− : page suivante / précédente</string>
     <string name="vod_loading">Chargement…</string>
     <string name="vod_series_note">Séries télévisées anciennes du domaine public.</string>
     <string name="vod_animation_note">Dessins animés du domaine public et films d\'animation libres. Pour les animes récents, utilisez un service officiel (ADN, Crunchyroll…).</string>

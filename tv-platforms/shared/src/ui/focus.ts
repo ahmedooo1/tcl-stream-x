@@ -120,7 +120,16 @@ export class FocusManager {
     const o = this.override(from, dir);
     if (o === 'none') return false;
     if (o) return this.enter(o);
-    const target = this.nearest(from, dir);
+    let target = this.nearest(from, dir);
+    // Up and down stay inside the screen: with nothing further in that direction (titles and notes
+    // above the first field of a page, the end of a list), they used to jump to the side rail while
+    // the rest of the page stayed hidden. Now the page scrolls to its top or bottom instead; the
+    // rail is still one press to the left.
+    const rail = this.root.querySelector('#rail');
+    if ((dir === 'up' || dir === 'down') && rail && !rail.contains(from) && (!target || rail.contains(target))) {
+      this.scrollToEdge(from, dir);
+      target = null;
+    }
     if (!target) return false;
     // Entering a remembering container from outside: land on its remembered child.
     for (let p = target.parentElement; p && p !== this.root; p = p.parentElement) {
@@ -131,6 +140,17 @@ export class FocusManager {
       }
     }
     return this.focus(target);
+  }
+
+  /** Scrolls the vertical containers of an element to their top (up) or bottom (down). */
+  scrollToEdge(el: HTMLElement, dir: 'up' | 'down'): void {
+    for (let p = el.parentElement; p && p !== this.root; p = p.parentElement) {
+      if (p.getAttribute('data-scroll') !== 'y') continue;
+      // A virtual list has no text after its last row, and rows still loading below must not make
+      // it jump to the end of thousands of titles.
+      if (p.classList.contains('vlist')) continue;
+      p.scrollTop = dir === 'up' ? 0 : p.scrollHeight;
+    }
   }
 
   /** Keeps the focused element inside its scrolling containers. */

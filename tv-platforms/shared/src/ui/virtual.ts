@@ -134,5 +134,22 @@ export class VirtualList<T> {
     if (el) focus(el);
   }
 
+  /** Index of the item holding an element, or -1. */
+  indexOf(el: Element | null): number {
+    const w = el?.closest<HTMLElement>('[data-i]');
+    return w && this.el.contains(w) ? Number(w.dataset.i) : -1;
+  }
+
+  /** Rows that fit on screen. */
+  rowsPerScreen(): number { return Math.max(1, Math.floor((this.el.clientHeight || window.innerHeight) / this.rowPx())); }
+
+  /** Moves the focus one screen down (+1) or up (-1), keeping the column (CH+ / CH−). */
+  async jumpPage(from: number, dir: 1 | -1, focus: (el: HTMLElement) => void) {
+    if (this.total === 0) return;
+    const step = this.rowsPerScreen() * this.cols;
+    const target = Math.min(this.total - 1, Math.max(0, from + dir * step));
+    if (target !== from) await this.focusIndex(target, focus);
+  }
+
   destroy() { this.alive = false; if (this.frame) cancelAnimationFrame(this.frame); }
 }

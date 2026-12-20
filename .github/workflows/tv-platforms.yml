@@ -6,7 +6,8 @@ name: StreamX TV (Samsung, LG)
 
 on:
   push:
-    branches: [multiplatform-tv]
+    # main carries the TV editions too: their fixes ship from the same branch as Android.
+    branches: [main, multiplatform-tv]
     paths: ['tv-platforms/**', '.github/workflows/tv-platforms.yml']
   pull_request:
     paths: ['tv-platforms/**', '.github/workflows/tv-platforms.yml']

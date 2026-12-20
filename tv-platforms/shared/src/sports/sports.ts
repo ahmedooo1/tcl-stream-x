@@ -85,6 +85,7 @@ export class Sports {
     return this.guide.regions[region]?.find((r) => r.league === leagueId) ?? null;
   }
 
+
   async schedule(force = false, now = Date.now()): Promise<SportsResult> {
     if (this.cache && !force && Date.now() - this.cache.fetchedAt < CACHE_MS) return this.cache;
     // The endpoint rejects date ranges: one request per league and day (as on Android).

@@ -7,6 +7,7 @@ import { Db, openDb, S } from '../storage/db';
 import { Vault } from '../security/vault';
 import { Importer, CatalogFile } from '../core/importer';
 import { PlaybackController } from '../player/controller';
+import { followingEpisodes } from './details';
 import { parseRef, resolveRef } from '../xtream/urls';
 import { FocusManager } from './focus';
 import { h, installImageFallback, onActivate } from './dom';
@@ -137,7 +138,7 @@ export async function startApp(platform: Platform, screens: Record<Route, Screen
     <div id="video"></div>
     <div id="host"></div>
     <div id="dim"></div>
-    <nav id="rail" data-restore></nav>
+    <nav id="rail" data-restore data-scroll="y" data-margin="20"></nav>
     <div id="overlay"></div>`;
   const host = root.querySelector<HTMLElement>('#host')!;
   const rail = root.querySelector<HTMLElement>('#rail')!;
@@ -279,6 +280,7 @@ export async function startApp(platform: Platform, screens: Record<Route, Screen
     current: () => stack[stack.length - 1]?.route ?? 'home',
     hidden: () => db.hiddenGroups(),
   };
+  playback.setUpNextFinder((item) => followingEpisodes(ctx, item));
 
   let dialogClose: (() => void) | null = null;
 
