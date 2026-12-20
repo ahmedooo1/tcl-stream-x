@@ -92,6 +92,9 @@
     <string name="sports_package_title">القنوات الناقلة في باقتك</string>
     <string name="sports_package_searching">جارٍ البحث في قوائمك…</string>
     <string name="sports_package_none">لم أجد قناة %1$s في قوائمك</string>
+    <string name="sports_on_air">▶ تنقل المباراة</string>
+    <string name="sports_guide_unknown">دليل البرامج لا يحدد القناة الناقلة لهذه المباراة، فجرّب القنوات.</string>
+    <string name="sports_guide_missing">أضف دليل البرامج (EPG) من الإعدادات ليحدد التطبيق القناة التي تنقل المباراة.</string>
     <string name="sports_where">أين تشاهد بطريقة قانونية</string>
     <string name="sports_unverified">يُرجى التأكد محليًا</string>
     <string name="sports_unknown_rights">الناقل غير محدد لمنطقتك</string>
