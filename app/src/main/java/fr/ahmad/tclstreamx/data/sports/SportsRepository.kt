@@ -114,9 +114,6 @@ class SportsRepository(private val context: Context, private val http: OkHttpCli
     fun rightsFor(region: String, leagueId: String): LeagueRights? =
         guide.regions[region]?.firstOrNull { it.league == leagueId }
 
-    /** Arabic broadcasters of a league (MENA rights in the asset file); beIN SPORTS when the league is not listed. */
-    fun arabicBroadcastersFor(leagueId: String): List<String> =
-        rightsFor("MENA", leagueId)?.destinations?.takeIf { it.isNotEmpty() } ?: listOf("beIN SPORTS")
 
     private fun fetchLeague(league: LeagueRef, day: String): List<Match> {
         val url = "$BASE/${league.sport}/${league.id}/scoreboard?dates=$day"
