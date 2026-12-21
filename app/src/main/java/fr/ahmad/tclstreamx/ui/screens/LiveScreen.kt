@@ -34,7 +34,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,6 +65,7 @@ import fr.ahmad.tclstreamx.ui.theme.isCompactWidth
 import kotlinx.coroutines.delay
 import java.util.Locale
 import fr.ahmad.tclstreamx.ui.components.remoteListFocus
+import fr.ahmad.tclstreamx.ui.components.restoreListFocus
 
 /**
  * Three columns, read left to right like a control room: groups, channel list, and a monitor
@@ -156,7 +156,7 @@ fun LiveScreen(navigator: Navigator, playback: PlaybackController, vm: LiveViewM
             }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().remoteListFocus(listState, leaveUpward = true).focusRestorer(),
+                modifier = Modifier.fillMaxSize().remoteListFocus(listState, leaveUpward = true).restoreListFocus(),
                 contentPadding = PaddingValues(bottom = 32.dp),
             ) {
                 items(count = paged.itemCount, key = paged.itemKey { it.id }) { index ->
@@ -229,7 +229,7 @@ fun LiveScreen(navigator: Navigator, playback: PlaybackController, vm: LiveViewM
             }
                 Spacer(Modifier.height(10.dp))
                 val focusListState = rememberLazyListState()
-                LazyColumn(Modifier.fillMaxSize().remoteListFocus(focusListState, leaveUpward = true).focusRestorer(), state = focusListState, contentPadding = PaddingValues(bottom = 24.dp)) {
+                LazyColumn(Modifier.fillMaxSize().remoteListFocus(focusListState, leaveUpward = true).restoreListFocus(), state = focusListState, contentPadding = PaddingValues(bottom = 24.dp)) {
                     item {
                         GroupRow(stringResource(R.string.group_favorites), favorites.size, group == GroupSel.Favorites) { chooseGroup(GroupSel.Favorites) }
                     }

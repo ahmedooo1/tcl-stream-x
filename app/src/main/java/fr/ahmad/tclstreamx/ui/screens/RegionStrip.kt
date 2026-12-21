@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
@@ -20,6 +19,7 @@ import fr.ahmad.tclstreamx.ui.components.TallyRow
 import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import java.util.Locale
+import fr.ahmad.tclstreamx.ui.components.restoreListFocus
 
 /**
  * Country and language filter shared by the live and on-demand sections: one row of buttons,
@@ -36,7 +36,7 @@ fun RegionStrip(
 ) {
     if (regions.isEmpty()) return
     LazyRow(
-        modifier.focusRestorer(),
+        modifier.restoreListFocus(),
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

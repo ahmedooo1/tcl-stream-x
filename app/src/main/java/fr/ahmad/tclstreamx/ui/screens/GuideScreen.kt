@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +49,7 @@ import fr.ahmad.tclstreamx.ui.theme.Palette
 import fr.ahmad.tclstreamx.ui.theme.isCompactWidth
 import fr.ahmad.tclstreamx.ui.components.remoteListFocus
 import androidx.compose.foundation.lazy.rememberLazyListState
+import fr.ahmad.tclstreamx.ui.components.restoreListFocus
 
 private const val HALF_HOUR = 30 * 60_000L
 private const val SPAN = 3 * 3600_000L
@@ -105,7 +105,7 @@ fun GuideScreen(navigator: Navigator, playback: PlaybackController, vm: LiveView
                 }
             }
             val focusListState = rememberLazyListState()
-            LazyColumn(Modifier.fillMaxSize().remoteListFocus(focusListState, leaveUpward = true).focusRestorer(), state = focusListState, contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(Modifier.fillMaxSize().remoteListFocus(focusListState, leaveUpward = true).restoreListFocus(), state = focusListState, contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(count = paged.itemCount, key = paged.itemKey { it.id }) { index ->
                     val ch = paged[index] ?: return@items
                     GuideRow(ch, windowStart, nameWidth, onLive = { playLive(ch) }, onPast = {

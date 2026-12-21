@@ -28,7 +28,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +46,7 @@ import fr.ahmad.tclstreamx.ui.theme.screenPadding
 import fr.ahmad.tclstreamx.ui.theme.Palette
 import fr.ahmad.tclstreamx.ui.components.remoteListFocus
 import androidx.compose.foundation.lazy.rememberLazyListState
+import fr.ahmad.tclstreamx.ui.components.restoreListFocus
 
 private val VIDEO_PERMISSION =
     if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -78,7 +78,7 @@ fun LocalScreen(navigator: Navigator, playback: PlaybackController) {
 
     val focusListState = rememberLazyListState()
     LazyColumn(
-        Modifier.fillMaxSize().remoteListFocus(focusListState).focusRestorer(), state = focusListState,
+        Modifier.fillMaxSize().remoteListFocus(focusListState).restoreListFocus(), state = focusListState,
         contentPadding = screenPadding(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

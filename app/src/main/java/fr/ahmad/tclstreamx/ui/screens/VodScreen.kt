@@ -39,7 +39,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -86,6 +85,7 @@ import kotlinx.coroutines.launch
 import fr.ahmad.tclstreamx.ui.components.remoteListFocus
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import fr.ahmad.tclstreamx.ui.components.restoreListFocus
 
 /** One subsection of Films / Séries / Animation. */
 private sealed interface VodSection {
@@ -193,7 +193,7 @@ fun VodScreen(shelf: VodShelf, navigator: Navigator, playback: PlaybackControlle
         Row(Modifier.fillMaxSize().padding(top = 28.dp)) {
             val focusListState11 = rememberLazyListState()
             LazyColumn(
-                Modifier.width(260.dp).fillMaxHeight().padding(start = 12.dp).remoteListFocus(focusListState11).focusRestorer(), state = focusListState11,
+                Modifier.width(260.dp).fillMaxHeight().padding(start = 12.dp).remoteListFocus(focusListState11).restoreListFocus(), state = focusListState11,
                 contentPadding = PaddingValues(bottom = 32.dp),
             ) {
                 item { Text(title, style = type.display, modifier = Modifier.padding(start = 14.dp, bottom = 12.dp)) }
@@ -307,7 +307,7 @@ private fun CategoryChannels(category: String, navigator: Navigator, playback: P
     val focusListState10 = rememberLazyGridState()
     LazyVerticalGrid(
         columns = GRID,
-        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState10, leaveUpward = true).focusRestorer(), state = focusListState10,
+        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState10, leaveUpward = true).restoreListFocus(), state = focusListState10,
         contentPadding = GRID_PADDING,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -339,7 +339,7 @@ private fun PlaylistMovies(group: String, region: String?, navigator: Navigator,
     val focusListState9 = rememberLazyGridState()
     LazyVerticalGrid(
         columns = GRID,
-        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState9, leaveUpward = true).focusRestorer(), state = focusListState9,
+        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState9, leaveUpward = true).restoreListFocus(), state = focusListState9,
         contentPadding = GRID_PADDING,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -396,7 +396,7 @@ private fun AccountShows(group: String, region: String?, navigator: Navigator, p
         val focusListState8 = rememberLazyGridState()
         LazyVerticalGrid(
             columns = GRID,
-            modifier = Modifier.fillMaxSize().remoteListFocus(focusListState8, leaveUpward = true).focusRestorer(), state = focusListState8,
+            modifier = Modifier.fillMaxSize().remoteListFocus(focusListState8, leaveUpward = true).restoreListFocus(), state = focusListState8,
             contentPadding = GRID_PADDING,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -439,7 +439,7 @@ private fun PlaylistEpisodeShows(group: String, navigator: Navigator, playback: 
     val focusListState7 = rememberLazyGridState()
     LazyVerticalGrid(
         columns = GRID,
-        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState7, leaveUpward = true).focusRestorer(), state = focusListState7,
+        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState7, leaveUpward = true).restoreListFocus(), state = focusListState7,
         contentPadding = GRID_PADDING,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -544,7 +544,7 @@ private fun ArchiveGrid(shelf: VodShelf, genre: Genre, navigator: Navigator, pla
     val focusListState5 = rememberLazyGridState()
     LazyVerticalGrid(
         columns = GRID,
-        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState5, leaveUpward = true).focusRestorer(), state = focusListState5,
+        modifier = Modifier.fillMaxSize().remoteListFocus(focusListState5, leaveUpward = true).restoreListFocus(), state = focusListState5,
         contentPadding = GRID_PADDING,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -835,7 +835,7 @@ private fun FeaturedHome(
     Box(Modifier.fillMaxSize()) {
         val focusListState = rememberLazyListState()
         LazyColumn(
-            Modifier.fillMaxSize().remoteListFocus(focusListState, leaveUpward = true).focusRestorer(), state = focusListState,
+            Modifier.fillMaxSize().remoteListFocus(focusListState, leaveUpward = true).restoreListFocus(), state = focusListState,
             contentPadding = PaddingValues(bottom = 48.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 18.dp else 24.dp),
         ) {
@@ -945,7 +945,7 @@ private fun ShelfRow(title: String, onAll: (() -> Unit)?, content: androidx.comp
             }
         }
         LazyRow(
-            Modifier.fillMaxWidth().focusRestorer(),
+            Modifier.fillMaxWidth().restoreListFocus(),
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             content = content,

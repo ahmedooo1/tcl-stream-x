@@ -52,7 +52,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import fr.ahmad.tclstreamx.ui.components.AppIcons
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -99,6 +98,7 @@ import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import fr.ahmad.tclstreamx.ui.components.restoreListFocus
 
 /**
  * What the stage at the top of Home shows: the item the focus is on (or, on a phone, the featured
@@ -401,7 +401,7 @@ fun HomeScreen(navigator: Navigator, playback: PlaybackController, live: LiveVie
                             .weight(1f)
                             .focusRequester(rowsFocus)
                             .focusProperties { exit = { dir -> if (dir == androidx.compose.ui.focus.FocusDirection.Up) searchFocus else FocusRequester.Default } }
-                            .focusRestorer(),
+                            .restoreListFocus(),
                         contentPadding = PaddingValues(top = 6.dp, bottom = 400.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
@@ -654,7 +654,7 @@ private fun RowShelf(title: String, inner: BringIntoViewSpec?, content: LazyList
         Text(title, style = LocalTallyType.current.title, modifier = Modifier.padding(horizontal = side))
         val row = @Composable {
             LazyRow(
-                Modifier.fillMaxWidth().focusRestorer(),
+                Modifier.fillMaxWidth().restoreListFocus(),
                 contentPadding = PaddingValues(horizontal = side, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,

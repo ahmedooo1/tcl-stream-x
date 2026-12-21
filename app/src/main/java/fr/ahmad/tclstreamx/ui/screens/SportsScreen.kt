@@ -36,7 +36,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -71,6 +70,7 @@ import fr.ahmad.tclstreamx.data.db.ChannelEntity
 import fr.ahmad.tclstreamx.data.db.ContentKind
 import fr.ahmad.tclstreamx.data.m3u.M3uParser
 import fr.ahmad.tclstreamx.player.Lineup
+import fr.ahmad.tclstreamx.ui.components.restoreListFocus
 
 /** Opens the official app's page in the Play Store; nothing is ever played from here. */
 /** Opens an official app when it is installed (TV launcher entry first), its store page otherwise. */
@@ -180,7 +180,7 @@ fun SportsScreen(navigator: Navigator, playback: PlaybackController) {
     Row(Modifier.fillMaxSize().padding(top = 30.dp)) {
         val focusListState2 = rememberLazyListState()
         LazyColumn(
-            Modifier.width(360.dp).fillMaxHeight().padding(start = 28.dp).remoteListFocus(focusListState2).focusRestorer(), state = focusListState2,
+            Modifier.width(360.dp).fillMaxHeight().padding(start = 28.dp).remoteListFocus(focusListState2).restoreListFocus(), state = focusListState2,
             contentPadding = PaddingValues(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -250,7 +250,7 @@ private fun Schedule(r: SportsResult, region: String, compact: Boolean) {
     val today = LocalDate.now(zone)
     val byDay = r.matches.groupBy { if (it.state == MatchState.LIVE) today else it.start.atZone(zone).toLocalDate() }
     val focusListState = rememberLazyListState()
-    LazyColumn(Modifier.fillMaxSize().remoteListFocus(focusListState).focusRestorer(), state = focusListState, contentPadding = PaddingValues(bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize().remoteListFocus(focusListState).restoreListFocus(), state = focusListState, contentPadding = PaddingValues(bottom = 40.dp)) {
         item { Text(stringResource(R.string.sports_schedule), style = type.headline, modifier = Modifier.padding(top = if (compact) 4.dp else 70.dp, bottom = 8.dp)) }
         if (r.failedLeagues.isNotEmpty()) {
             item { Text(stringResource(R.string.sports_failed, r.failedLeagues.joinToString()), style = type.bodySmall.copy(color = Palette.Caution)) }

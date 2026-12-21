@@ -22,7 +22,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +40,7 @@ import fr.ahmad.tclstreamx.ui.theme.Palette
 import kotlinx.coroutines.launch
 import fr.ahmad.tclstreamx.ui.components.remoteListFocus
 import androidx.compose.foundation.lazy.rememberLazyListState
+import fr.ahmad.tclstreamx.ui.components.restoreListFocus
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -57,7 +57,7 @@ fun SettingsScreen() {
 
     val focusListState = rememberLazyListState()
     LazyColumn(
-        Modifier.fillMaxSize().remoteListFocus(focusListState).focusRestorer(), state = focusListState,
+        Modifier.fillMaxSize().remoteListFocus(focusListState).restoreListFocus(), state = focusListState,
         contentPadding = screenPadding(end = 120.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
