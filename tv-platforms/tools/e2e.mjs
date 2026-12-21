@@ -141,9 +141,9 @@ metrics.scroll60RowsMs = Date.now() - t1;
 await shot('04-live-scrolled');
 
 // Hold OK on a channel: the long-press menu (favourite, lock the channel, lock its category).
+// One keydown and no repeat, as a Samsung remote sends while OK is held.
 await page.keyboard.down('Enter');
-await page.waitForTimeout(700);
-await page.keyboard.down('Enter');
+await page.waitForTimeout(800);
 await page.keyboard.up('Enter');
 await page.waitForTimeout(400);
 metrics.holdMenu = await page.evaluate(() => Array.from(document.querySelectorAll('.dialog .buttons .row')).map((r) => r.textContent.trim()));

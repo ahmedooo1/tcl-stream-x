@@ -295,6 +295,14 @@ export async function startApp(platform: Platform, screens: Record<Route, Screen
   // ---- remote keys ----
   let okDown = 0;
   let longFired = false;
+  let okTimer: ReturnType<typeof setTimeout> | null = null;
+  const LONG_PRESS_MS = 600;
+  const fireLong = () => {
+    okTimer = null;
+    if (longFired) return;
+    longFired = true;
+    focus.current?.dispatchEvent(new CustomEvent('fx:long', { bubbles: true }));
+  };
   document.addEventListener('keydown', (e) => {
     const a = platform.action(e);
     if (!a) return;
@@ -310,11 +318,16 @@ export async function startApp(platform: Platform, screens: Record<Route, Screen
       return;
     }
     if (a === 'ok') {
-      if (!e.repeat) { okDown = Date.now(); longFired = false; return; }
-      if (!longFired && Date.now() - okDown > 600) {
-        longFired = true;
-        focus.current?.dispatchEvent(new CustomEvent('fx:long', { bubbles: true }));
+      // Hold OK: a timer, not the key repeat. Some remotes (Samsung) send no repeated keydown while
+      // OK is held, so waiting for a repeat never opened the long-press menu there.
+      if (!e.repeat) {
+        okDown = Date.now();
+        longFired = false;
+        if (okTimer) clearTimeout(okTimer);
+        okTimer = setTimeout(fireLong, LONG_PRESS_MS);
+        return;
       }
+      if (Date.now() - okDown > LONG_PRESS_MS) fireLong();
       return;
     }
     const top = stack[stack.length - 1];
@@ -325,6 +338,7 @@ export async function startApp(platform: Platform, screens: Record<Route, Screen
     const a = platform.action(e);
     if (a !== 'ok') return;
     e.preventDefault();
+    if (okTimer) { clearTimeout(okTimer); okTimer = null; }
     if (longFired) { longFired = false; return; }
     const el = focus.current;
     if (!el) return;
