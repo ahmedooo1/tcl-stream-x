@@ -140,6 +140,8 @@ body.no-rail #rail, body.no-rail #dim { display: none; }
 .dialog { width: 420rem; background: var(--graphite); border: 1rem solid var(--hairline); border-radius: 16rem; padding: 24rem; display: flex; flex-direction: column; gap: 14rem; }
 .dialog .buttons { display: flex; gap: 10rem; }
 .dialog .buttons .row { flex: 1; justify-content: center; height: 52rem; }
+.dialog .buttons.col { flex-direction: column; gap: 8rem; }
+.dialog .buttons.col .row { flex: none; justify-content: flex-start; height: 50rem; padding: 0 14rem; }
 
 /* text input: the TV keyboard opens on OK */
 .field { width: 100%; height: 52rem; border-radius: var(--row-radius); border: 0; outline: none; background: var(--raised); color: var(--text); font: inherit; font-size: 15rem; padding: 0 14rem; }

@@ -10,6 +10,7 @@ import { cueAt, ExternalSub, loadCues } from './subtitles';
 import { Store, sleep } from '../core/store';
 import { ContentKind } from '../core/m3u';
 import type { Channel } from '../storage/model';
+import { isLocked } from '../storage/model';
 import type { Db } from '../storage/db';
 import { inferMime, PlaybackIssue, PlayerAdapter, PlayerState, RETRYABLE, ResizeMode, Track, VideoInfo } from './types';
 import { isInternal } from '../xtream/urls';
@@ -311,8 +312,13 @@ export class PlaybackController {
     const item = this.ui.value.item;
     const ch = item?.channel;
     if (!item || !ch) return;
-    const next = await this.db.neighbour(ch, item.group, dir);
-    if (next && next.channelKey !== ch.channelKey) await this.play(itemFromChannel(next, item.group));
+    let next = await this.db.neighbour(ch, item.group, dir);
+    // Locked channels (parental code) are skipped, as in the lists.
+    const hidden = await this.db.hiddenGroups();
+    for (let guard = 0; next && next.channelKey !== ch.channelKey && isLocked(hidden, next) && guard < 200; guard++) {
+      next = await this.db.neighbour(next, item.group, dir);
+    }
+    if (next && next.channelKey !== ch.channelKey && !isLocked(hidden, next)) await this.play(itemFromChannel(next, item.group));
   }
 
   async playNumber(n: number): Promise<void> {

@@ -102,3 +102,11 @@ export interface Programme {
 }
 
 export interface LockedGroup { groupTitle: string; hidden: number }
+
+/** A lock on a single channel or title: its key after this prefix, in LockedGroup.groupTitle (as on Android). */
+export const CHANNEL_LOCK_PREFIX = '§ch§';
+
+/** True when the parental lock hides this channel: its category, or the channel itself, is locked. */
+export function isLocked(hidden: Set<string>, c: { groupTitle: string; channelKey: string }): boolean {
+  return hidden.size > 0 && (hidden.has(c.groupTitle) || hidden.has(CHANNEL_LOCK_PREFIX + c.channelKey));
+}

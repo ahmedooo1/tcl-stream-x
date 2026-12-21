@@ -6,7 +6,7 @@
  * cursors with a limit, never loaded whole; indexes cover the queries the screens make.
  */
 import type { Channel, Favorite, HistoryItem, LockedGroup, Playlist, Programme, StreamStatus, VodProgress } from './model';
-import { regionCodes } from './model';
+import { isLocked, regionCodes } from './model';
 import type { ContentKindCode } from '../core/m3u';
 
 const NAME = 'streamx';
@@ -228,6 +228,12 @@ export class Db {
     return this.scan<Channel>(S.channels, 'pgkgp', IDBKeyRange.bound([p.id, p.generation, kind, group, -Infinity], [p.id, p.generation, kind, group, Infinity]), { offset, limit });
   }
 
+  /** Entries placed before [position] in a section (or one of its groups), through the indexes. */
+  countBefore(p: Playlist, kind: ContentKindCode, group: string | null, position: number): Promise<number> {
+    if (group == null) return this.count(S.channels, 'pgkp', IDBKeyRange.bound([p.id, p.generation, kind, -Infinity], [p.id, p.generation, kind, position], false, true));
+    return this.count(S.channels, 'pgkgp', IDBKeyRange.bound([p.id, p.generation, kind, group, -Infinity], [p.id, p.generation, kind, group, position], false, true));
+  }
+
   countOf(p: Playlist, kind: ContentKindCode, group: string | null): Promise<number> {
     if (group == null) return this.count(S.channels, 'pgkp', IDBKeyRange.bound([p.id, p.generation, kind, -Infinity], [p.id, p.generation, kind, Infinity]));
     return this.count(S.channels, 'pgkgp', IDBKeyRange.bound([p.id, p.generation, kind, group, -Infinity], [p.id, p.generation, kind, group, Infinity]));
@@ -341,7 +347,7 @@ export class Db {
         const c = r.result;
         if (!c) { resolve(); return; }
         const ch = c.value as Channel;
-        if (gens.get(ch.playlistId) === ch.generation && (kind === -1 || ch.kind === kind) && !hidden.has(ch.groupTitle)
+        if (gens.get(ch.playlistId) === ch.generation && (kind === -1 || ch.kind === kind) && !isLocked(hidden, ch)
           && (!opts.playlistId || ch.playlistId === opts.playlistId)
           && (!opts.region || ch.country === opts.region || ch.language === opts.region)
           && (!opts.online || ch.status === 1)) {

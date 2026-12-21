@@ -6,7 +6,7 @@
  */
 import { groupsFor, lineup } from '../lineup';
 import { regionStrip } from '../region';
-import { regionCodes } from '../../storage/model';
+import { isLocked, regionCodes } from '../../storage/model';
 import type { Ctx, Screen } from '../app';
 import { h, clock, logoHtml, onActivate } from '../dom';
 import { groupLabel } from '../labels';
@@ -16,6 +16,7 @@ import { ContentKind } from '../../core/m3u';
 import type { Channel, Playlist } from '../../storage/model';
 import { itemFromChannel } from '../../player/controller';
 import { VirtualList } from '../virtual';
+import { itemMenu } from '../itemmenu';
 
 const FAV = '\u0000fav';
 const ALL = '\u0000all';
@@ -117,7 +118,7 @@ export function liveScreen(ctx: Ctx, params: Record<string, unknown>): Screen {
     let total: number;
     let load: (o: number, l: number) => Promise<Channel[]>;
     if (g === FAV) {
-      const favs = (await ctx.db.favorites(1000)).filter((c) => c.playlistId === pl.id && c.kind === ContentKind.LIVE && inRegion(c));
+      const favs = (await ctx.db.favorites(1000)).filter((c) => c.playlistId === pl.id && c.kind === ContentKind.LIVE && inRegion(c) && !isLocked(hidden, c));
       total = favs.length;
       load = async (o, l) => favs.slice(o, o + l);
     } else {
@@ -156,14 +157,23 @@ export function liveScreen(ctx: Ctx, params: Record<string, unknown>): Screen {
         ctx.push('player', { fromLive: true });
       },
       onLong: async (ch) => {
-        const fav = await ctx.db.isFavorite(ch.channelKey);
-        const r = await ctx.dialog({ title: ch.name, buttons: [['fav', t(fav ? 'live_remove_favorite' : 'live_add_favorite')], ['cancel', '×']] });
-        if (r === 'fav') { await ctx.db.toggleFavorite(ch.channelKey); void renderGroups(); }
+        if (await itemMenu(ctx, { key: ch.channelKey })) { await renderGroups(); await renderList(); }
       },
     });
     clist.append(list.el);
     list.renderWindow();
   }
+
+  // Hold OK on a category: the menu (lock the category).
+  glist.addEventListener('fx:long', (e) => {
+    const k = (e.target as HTMLElement).closest<HTMLElement>('[data-k]')?.dataset.k ?? '';
+    if (!k || k === ALL || k === FAV) return;
+    void itemMenu(ctx, { group: k }).then(async (changed) => {
+      if (!changed) return;
+      if (group === k) group = ALL;
+      await renderGroups(); await renderList();
+    });
+  });
 
   onActivate(el.querySelector('.groups')!, async (k) => {
     if (k === 'src') {

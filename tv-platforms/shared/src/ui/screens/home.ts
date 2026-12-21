@@ -15,6 +15,8 @@ import { ContentKind } from '../../core/m3u';
 import type { Channel, VodProgress } from '../../storage/model';
 import { itemFromChannel } from '../../player/controller';
 import { details, isXtreamSeries } from '../details';
+import { itemMenu } from '../itemmenu';
+import { isLocked } from '../../storage/model';
 
 interface Spot { title: string; meta: string; image: string | null; accent: string; channel?: Channel }
 
@@ -141,7 +143,7 @@ export function homeScreen(ctx: Ctx): Screen {
   async function load() {
     const db = ctx.db;
     const hidden = await ctx.hidden();
-    const visible = (l: Channel[]) => l.filter((c) => !hidden.has(c.groupTitle)).filter((c, i, a) => a.findIndex((x) => x.channelKey === c.channelKey) === i);
+    const visible = (l: Channel[]) => l.filter((c) => !isLocked(hidden, c)).filter((c, i, a) => a.findIndex((x) => x.channelKey === c.channelKey) === i);
     const [resume, newMovies, newSeries, topMovies, recent, favorites, news, sports, liveCount, movieCount, seriesCount, playlists, lastKey] = await Promise.all([
       db.continueWatching(12), db.newest(ContentKind.MOVIE, 30), db.newest(ContentKind.SERIES, 30), db.topRated(ContentKind.MOVIE, 30),
       db.recent(12), db.favorites(30), db.inCategory('news', 30), db.inCategory('sports', 30),
@@ -165,7 +167,7 @@ export function homeScreen(ctx: Ctx): Screen {
     }).join('');
 
     let html = '';
-    if (last || resume.length) html += shelf(t('home_continue'), (last && !hidden.has(last.groupTitle) ? liveResumeCard(last) : '') + resume.map(resumeCard).join(''));
+    if (last || resume.length) html += shelf(t('home_continue'), (last && !isLocked(hidden, last) ? liveResumeCard(last) : '') + resume.map(resumeCard).join(''));
     html += shelf(t('home_sections'), tiles);
     if (newMovies.length) html += shelf(t('home_new_movies'), visible(newMovies).map(posterCard).join(''));
     if (newSeries.length) html += shelf(t('home_new_series'), visible(newSeries).map(posterCard).join(''));
@@ -183,6 +185,13 @@ export function homeScreen(ctx: Ctx): Screen {
   }
 
   onFocusIn(rows, (k) => showSpot(spots.get(k), k));
+  // Hold OK on a card: the long-press menu (favourite, lock, forget the resume point).
+  el.addEventListener('fx:long', (e) => {
+    const k = (e.target as HTMLElement).closest<HTMLElement>('[data-k]')?.dataset.k ?? '';
+    const target = k.startsWith('c:') ? { key: k.substring(2) } : k.startsWith('r:') ? { key: k.substring(2), resume: true } : null;
+    if (target) void itemMenu(ctx, target).then((changed) => { if (changed) void load(); });
+  });
+
   onActivate(el, async (k) => {
     if (k === 'search') { ctx.go('search'); return; }
     if (k.startsWith('s:')) { ctx.go(k.substring(2) as never); return; }

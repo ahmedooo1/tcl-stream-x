@@ -20,6 +20,8 @@ import { details, episodeItems, isXtreamSeries } from '../details';
 import type { SeriesInfo } from '../../xtream/client';
 import { Archive, Genre, genresOf, OpenMedia, openFilms, PAGE_SIZE, VodFile, VodItem } from '../../vod/archive';
 import openMediaJson from '../../../assets/open_media.json';
+import { itemMenu, type MenuTarget } from '../itemmenu';
+import { isLocked } from '../../storage/model';
 
 /** Same words as VodScreen.kt: a group whose title holds one of them belongs to Animation. */
 export const ANIMATION_WORDS = ['anim', 'cartoon', 'kids', 'enfant', 'jeunesse', 'dessin', 'كرتون', 'أطفال', 'اطفال', 'انمي', 'أنمي'];
@@ -266,7 +268,7 @@ export function vodScreen(shelf: Shelf) {
           return sized(poster('r:' + r.key, r.title, r.poster, `${Math.round((r.positionMs * 100) / Math.max(1, r.durationMs))} %`));
         }).join('')));
       }
-      const favTitles = favs.filter((c) => c.kind === favKind && !hidden.has(c.groupTitle)).slice(0, 40);
+      const favTitles = favs.filter((c) => c.kind === favKind && !isLocked(hidden, c)).slice(0, 40);
       if (favTitles.length) add(shelfRow(t('home_favorites'), null, favTitles.map((c) => sized(chPoster(c))).join('')));
 
       for (const [i, s] of sections.entries()) {
@@ -305,7 +307,7 @@ export function vodScreen(shelf: Shelf) {
       if (!p) return;
       const pl = p;
       // M3U series come one row per episode: grouped by show. Account series are one row per show.
-      const lu = await lineup(ctx.db, pl, s.kind, s.group, region, new Set());
+      const lu = await lineup(ctx.db, pl, s.kind, s.group, region, await ctx.hidden());
       if (s.kind === ContentKind.SERIES) {
         const sample = await lu.load(0, 50);
         if (sample.some((c) => !isXtreamSeries(c.url))) { await renderShows(pl, s, my); return; }
@@ -371,7 +373,7 @@ export function vodScreen(shelf: Shelf) {
           load: async (o, l) => (data ? data.slice(o, o + l) : lu.load(o, l)),
           render: (c) => tallPoster(c),
           onActivate: (c) => void open({ t: 'ch', ch: c }),
-          onLong: (c) => void favoriteDialog(c),
+          onLong: (c) => void holdMenu({ key: c.channelKey }),
         });
         gridEl.replaceChildren(list.el);
         list.renderWindow();
@@ -453,10 +455,9 @@ export function vodScreen(shelf: Shelf) {
 
     // ---- opening -----------------------------------------------------------------------------
 
-    async function favoriteDialog(c: Channel) {
-      const fav = await ctx.db.isFavorite(c.channelKey);
-      const r = await ctx.dialog({ title: c.name, buttons: [['fav', t(fav ? 'live_remove_favorite' : 'live_add_favorite')], ['cancel', '×']] });
-      if (r === 'fav') await ctx.db.toggleFavorite(c.channelKey);
+    /** Hold OK: the long-press menu; the lists are drawn again when something changed. */
+    async function holdMenu(target: MenuTarget) {
+      if (await itemMenu(ctx, target)) { await buildSections(); await renderContent(); }
     }
 
     function play(item: PlayItem) {
@@ -611,7 +612,14 @@ export function vodScreen(shelf: Shelf) {
     content.addEventListener('fx:long', (e) => {
       const k = (e.target as HTMLElement).closest<HTMLElement>('[data-k]')?.dataset.k ?? '';
       const pk = picks.get(k);
-      if (pk?.t === 'ch') void favoriteDialog(pk.ch);
+      if (k.startsWith('r:') && pk?.t === 'ia') void holdMenu({ key: pk.item.key, resume: true, title: pk.item.title });
+      else if (pk?.t === 'ch') void holdMenu({ key: pk.ch.channelKey });
+    });
+    // Hold OK on a category of the side list: the menu (lock the category).
+    el.querySelector('aside')!.addEventListener('fx:long', (e) => {
+      const k = (e.target as HTMLElement).closest<HTMLElement>('[data-k]')?.dataset.k ?? '';
+      const sec = k.startsWith('sec:') ? sections[Number(k.substring(4))] : undefined;
+      if (sec?.t === 'group') void holdMenu({ group: sec.group });
     });
 
     return {

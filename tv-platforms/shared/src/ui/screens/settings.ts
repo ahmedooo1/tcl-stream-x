@@ -13,6 +13,7 @@ import { developerCard } from '../about';
 import { Pin } from '../../security/pin';
 import { showUpdate } from '../updateinfo';
 import type { LockedGroup } from '../../storage/model';
+import { CHANNEL_LOCK_PREFIX } from '../../storage/model';
 
 export function settingsScreen(ctx: Ctx): Screen {
   const el = h(`<div class="screen pad" style="display:flex;flex-direction:column">
@@ -27,8 +28,10 @@ export function settingsScreen(ctx: Ctx): Screen {
 
   const section = (title: string) => `<div class="t-headline" style="margin:22rem 0 6rem">${esc(title)}</div>`;
   const row = (k: string, label: string, value = '', valueClass = '') =>
-    `<div class="row fx" data-k="${k}" style="height:50rem"><span class="grow t-body auto">${esc(label)}</span>${value ? `<span class="t-mono ${valueClass}">${esc(value)}</span>` : ''}</div>`;
+    `<div class="row fx" data-k="${esc(k)}" style="height:50rem"><span class="grow t-body auto">${esc(label)}</span>${value ? `<span class="t-mono ${valueClass}">${esc(value)}</span>` : ''}</div>`;
   const toggle = (k: string, label: string, on: boolean) => row(k, label, t(on ? 'on' : 'off'), on ? 'ok' : 'faint');
+
+  const lockLabel = (raw: string) => lockLabelOf(ctx, raw);
 
   async function render() {
     const s = ctx.settings.value;
@@ -59,7 +62,7 @@ export function settingsScreen(ctx: Ctx): Screen {
       <div class="t-small" style="padding:0 14rem 6rem">${esc(t('parental_explain'))}</div>
       ${pinSet
         ? `${row('lock', locks.length ? t(open ? 'parental_open' : 'parental_locked', locks.length) : t('parental_lock_now'), open ? t('parental_lock_now') : t('tv_unlock'))}
-           ${locks.map((l: LockedGroup) => row('unlockgroup:' + l.groupTitle, groupLabel(l.groupTitle), t('parental_remove'))).join('')}
+           ${(await Promise.all(locks.map(async (l: LockedGroup) => row('unlockgroup:' + l.groupTitle, await lockLabel(l.groupTitle), t('parental_remove'))))).join('')}
            ${row('lockgroup', '＋  ' + t('parental_group_locked'))}
            ${row('clearpin', t('parental_clear'))}`
         : row('setpin', t('tv_set_pin'))}
@@ -155,4 +158,11 @@ export function settingsScreen(ctx: Ctx): Screen {
     },
     unmount() { unsub?.(); },
   };
+}
+
+/** A category shows its name; a channel or title locked from the long-press menu shows its own. */
+async function lockLabelOf(ctx: Ctx, raw: string): Promise<string> {
+  if (!raw.startsWith(CHANNEL_LOCK_PREFIX)) return groupLabel(raw);
+  const key = raw.substring(CHANNEL_LOCK_PREFIX.length);
+  return t('parental_lock_item', (await ctx.db.byKey(key))?.name ?? key);
 }

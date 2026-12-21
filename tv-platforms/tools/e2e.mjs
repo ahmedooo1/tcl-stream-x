@@ -139,6 +139,16 @@ for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(400);
 metrics.scroll60RowsMs = Date.now() - t1;
 await shot('04-live-scrolled');
+
+// Hold OK on a channel: the long-press menu (favourite, lock the channel, lock its category).
+await page.keyboard.down('Enter');
+await page.waitForTimeout(700);
+await page.keyboard.down('Enter');
+await page.keyboard.up('Enter');
+await page.waitForTimeout(400);
+metrics.holdMenu = await page.evaluate(() => Array.from(document.querySelectorAll('.dialog .buttons .row')).map((r) => r.textContent.trim()));
+await shot('04b-live-menu');
+await key('Escape', 1, 300);
 metrics.liveFocused = await focusedText();
 
 // Country / language strip above the list.

@@ -105,6 +105,8 @@ export interface DialogOptions {
   input?: { placeholder: string; value?: string; type?: 'text' | 'password' | 'number' };
   /** Markup made by the app itself (a QR code), never text from a source. */
   html?: string;
+  /** Buttons one under the other (menus of several choices). */
+  vertical?: boolean;
 }
 
 const DEFAULTS: AppSettings = { lang: 'fr', langChoice: '', autoCheckBuiltin: true, lastBuiltinCheck: 0, subtitleStyle: 0, previewOnFocus: true, epgUrl: '', autoRefresh: true, lastEpgRefresh: 0, subtitleScale: 1, sportsRegion: 'FR' };
@@ -258,7 +260,7 @@ export async function startApp(platform: Platform, screens: Record<Route, Screen
             ${opts.body ? `<div class="t-body dim auto" style="white-space:pre-line">${esc(opts.body)}</div>` : ''}
             ${opts.html ?? ''}
             ${input}
-            <div class="buttons">${opts.buttons.map(([k, label]) => `<div class="row fx" data-k="${esc(k)}"><span class="t-title">${esc(label)}</span></div>`).join('')}</div>
+            <div class="buttons${opts.vertical ? ' col' : ''}">${opts.buttons.map(([k, label]) => `<div class="row fx" data-k="${esc(k)}"><span class="t-title">${esc(label)}</span></div>`).join('')}</div>
           </div></div>`);
         overlay.append(el);
         const finish = (v: string | null) => {
