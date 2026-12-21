@@ -316,7 +316,7 @@ fun HomeScreen(navigator: Navigator, playback: PlaybackController, live: LiveVie
                             ResumeCard(
                                 r, Modifier.width(wideWidth).firstFocus(index),
                                 onFocus = { spot.current = resumeSpot(r) },
-                                onLongClick = { forgetResume(c, r.key) },
+                                onLongClick = { ItemMenu.item(r.key, resume = true) },
                             ) { resumeVod(r) }
                         }
                     }
@@ -338,7 +338,7 @@ fun HomeScreen(navigator: Navigator, playback: PlaybackController, live: LiveVie
                             PosterCard(
                                 ch, Modifier.width(posterWidth).firstFocus(i),
                                 onFocus = { spot.current = channelSpot(ch) },
-                                onLongClick = { toggleFavorite(context, c, ch.channelKey) },
+                                onLongClick = { ItemMenu.item(ch.channelKey) },
                             ) { play(ch) }
                         }
                     }

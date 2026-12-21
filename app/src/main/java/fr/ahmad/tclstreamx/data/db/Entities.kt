@@ -81,8 +81,11 @@ data class ChannelEntity(
     @ColumnInfo(defaultValue = "0") val rating: Double = 0.0,
 )
 
+/** A lock on a single channel or title: its key, after this prefix, in [LockedGroupEntity.groupTitle]. */
+const val CHANNEL_LOCK_PREFIX = "§ch§"
+
 /**
- * Categories locked by the parental code. [hidden] is 1 while the app is locked and 0 for the
+ * Categories locked by the parental code (and single channels or titles, see [CHANNEL_LOCK_PREFIX]). [hidden] is 1 while the app is locked and 0 for the
  * session after the code was entered; queries skip channels of hidden categories.
  */
 @Entity(tableName = "locked_groups")

@@ -170,7 +170,7 @@ fun LiveScreen(navigator: Navigator, playback: PlaybackController, vm: LiveViewM
                             modifier = if (index == 0) Modifier.focusRequester(firstChannel) else Modifier,
                             onFocus = { vm.focused.value = ch },
                             onClick = { open(ch) },
-                            onLongClick = { vm.toggleFavorite(ch) },
+                            onLongClick = { ItemMenu.item(ch.channelKey) },
                         )
                     }
                 }
@@ -206,7 +206,7 @@ fun LiveScreen(navigator: Navigator, playback: PlaybackController, vm: LiveViewM
                 item { GroupChip(stringResource(R.string.group_favorites), group == GroupSel.Favorites) { chooseGroup(GroupSel.Favorites) } }
                 item { GroupChip(stringResource(R.string.group_all), group == GroupSel.All) { chooseGroup(GroupSel.All) } }
                 items(groups, key = { "g:" + it.groupTitle }) { g ->
-                    GroupChip(groupLabel(g.groupTitle), group == GroupSel.Named(g.groupTitle), onLongClick = { lockCategory(context, app.container, g.groupTitle) }) { chooseGroup(GroupSel.Named(g.groupTitle)) }
+                    GroupChip(groupLabel(g.groupTitle), group == GroupSel.Named(g.groupTitle), onLongClick = { ItemMenu.group(g.groupTitle) }) { chooseGroup(GroupSel.Named(g.groupTitle)) }
                 }
             }
             channelColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
@@ -237,7 +237,7 @@ fun LiveScreen(navigator: Navigator, playback: PlaybackController, vm: LiveViewM
                         GroupRow(stringResource(R.string.group_all), total, group == GroupSel.All) { chooseGroup(GroupSel.All) }
                     }
                     items(groups, key = { "g:" + it.groupTitle }) { g ->
-                        GroupRow(groupLabel(g.groupTitle), g.count, group == GroupSel.Named(g.groupTitle), onLongClick = { lockCategory(context, app.container, g.groupTitle) }) { chooseGroup(GroupSel.Named(g.groupTitle)) }
+                        GroupRow(groupLabel(g.groupTitle), g.count, group == GroupSel.Named(g.groupTitle), onLongClick = { ItemMenu.group(g.groupTitle) }) { chooseGroup(GroupSel.Named(g.groupTitle)) }
                     }
                 }
             }

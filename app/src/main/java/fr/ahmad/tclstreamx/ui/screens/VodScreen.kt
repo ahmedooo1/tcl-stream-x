@@ -178,7 +178,7 @@ fun VodScreen(shelf: VodShelf, navigator: Navigator, playback: PlaybackControlle
                 items(sections, key = { sectionKey(it) }) { s ->
                     TallyRow(
                         onClick = { pick(s) },
-                        onLongClick = (s as? VodSection.Playlist)?.let { pl -> { lockCategory(context, c, pl.group) } },
+                        onLongClick = (s as? VodSection.Playlist)?.let { pl -> { ItemMenu.group(pl.group) } },
                         selected = s == selected,
                         modifier = Modifier.height(44.dp),
                     ) {
@@ -200,7 +200,7 @@ fun VodScreen(shelf: VodShelf, navigator: Navigator, playback: PlaybackControlle
                 item { SectionRow(VodSection.Featured, selected == VodSection.Featured) { pick(VodSection.Featured) } }
                 if (playlistSections.isNotEmpty()) {
                     item { SectionHeader(stringResource(R.string.section_my_playlists)) }
-                    items(playlistSections, key = { sectionKey(it) }) { s -> SectionRow(s, s == selected, onLongClick = { lockCategory(context, c, s.group) }) { pick(s) } }
+                    items(playlistSections, key = { sectionKey(it) }) { s -> SectionRow(s, s == selected, onLongClick = { ItemMenu.group(s.group) }) { pick(s) } }
                 }
                 if (channelSections.isNotEmpty()) {
                     item { SectionHeader(stringResource(R.string.section_free_channels)) }
@@ -669,8 +669,8 @@ private fun ChannelPoster(ch: ChannelEntity, modifier: Modifier = Modifier, onCl
     val context = LocalContext.current
     val c = (context.applicationContext as TclApp).container
     val year = if (ch.rating > 0) "★ %.1f".format(java.util.Locale.ROOT, ch.rating) else null
-    // Long press (remote: hold OK): add to or remove from the favorites.
-    PosterTile(VodItem(ch.channelKey, ch.name, year, ch.logo, null, null), modifier, onLongClick = { toggleFavorite(context, c, ch.channelKey) }, onClick = onClick)
+    // Long press (remote: hold OK): the options menu (favourite, lock).
+    PosterTile(VodItem(ch.channelKey, ch.name, year, ch.logo, null, null), modifier, onLongClick = { ItemMenu.item(ch.channelKey) }, onClick = onClick)
 }
 
 @Composable
@@ -845,7 +845,7 @@ private fun FeaturedHome(
                 item(key = "resume") {
                     ShelfRow(stringResource(R.string.home_continue), null) {
                         items(resume, key = { "r:" + it.key }) { r ->
-                            PosterTile(VodItem(r.key, r.title, null, r.poster, null, null), Modifier.width(tileWidth), onLongClick = { forgetResume(c, r.key) }) {
+                            PosterTile(VodItem(r.key, r.title, null, r.poster, null, null), Modifier.width(tileWidth), onLongClick = { ItemMenu.item(r.key, resume = true) }) {
                                 playback.play(PlayItem(key = r.key, title = r.title, urls = listOf(r.uri), isLive = false, poster = r.poster))
                                 navigator.openPlayer()
                             }

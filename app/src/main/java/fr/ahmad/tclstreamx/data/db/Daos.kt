@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 private const val ACTIVE = "INNER JOIN playlists p ON p.id = c.playlistId AND p.activeGeneration = c.generation"
 
 /** Channels of categories locked by the parental code are left out while the app is locked. */
-private const val UNLOCKED = "NOT EXISTS (SELECT 1 FROM locked_groups l WHERE l.groupTitle = c.groupTitle AND l.hidden = 1)"
+private const val UNLOCKED = "NOT EXISTS (SELECT 1 FROM locked_groups l WHERE (l.groupTitle = c.groupTitle OR l.groupTitle = '$CHANNEL_LOCK_PREFIX' || c.channelKey) AND l.hidden = 1)"
 
 /**
  * Lineup filter shared by every channel query:

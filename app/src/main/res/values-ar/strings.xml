@@ -298,7 +298,7 @@
     <string name="player_sleep">إيقاف تلقائي</string>
     <string name="player_sleep_left">بعد %1$d دقيقة</string>
     <string name="settings_parental">الرقابة الأبوية</string>
-    <string name="parental_explain">رمز سري يخفي التصنيفات التي تختارها (اضغط مطوّلًا على أي تصنيف لقفله). التصنيفات التي تبدو للبالغين تُقفل فور إنشاء الرمز.</string>
+    <string name="parental_explain">رمز سري يخفي ما تختاره. اضغط مطوّلًا على قناة أو فيلم أو مسلسل أو تصنيف، فتظهر قائمة تتيح إضافته إلى المفضلة أو قفله. التصنيفات التي تبدو للبالغين تُقفل فور إنشاء الرمز.</string>
     <string name="parental_set_hint">اختر رمزًا (من 4 إلى 8 أرقام)</string>
     <string name="parental_unlock_hint">الرمز لإظهار التصنيفات المقفلة</string>
     <string name="parental_locked">مقفل · %1$d تصنيفات مخفية</string>
@@ -308,6 +308,14 @@
     <string name="parental_clear">حذف الرمز</string>
     <string name="parental_wrong">رمز غير صحيح</string>
     <string name="parental_need_pin">أنشئ رمزًا أولًا من الإعدادات › الرقابة الأبوية</string>
+    <string name="menu_forget_resume">إزالة من «أكمل المشاهدة»</string>
+    <string name="menu_lock_channel">قفل هذه القناة</string>
+    <string name="menu_lock_title">قفل هذا العنوان</string>
+    <string name="menu_lock_group">قفل التصنيف «%1$s»</string>
+    <string name="menu_cancel">إلغاء</string>
+    <string name="parental_channel_locked">تم قفل القناة</string>
+    <string name="parental_title_locked">تم قفل العنوان</string>
+    <string name="parental_lock_item">%1$s (قناة أو عنوان)</string>
     <string name="parental_group_locked">تم قفل التصنيف</string>
     <string name="settings_subtitles">الترجمة</string>
     <string name="settings_subtitle_size">الحجم</string>

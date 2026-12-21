@@ -163,7 +163,7 @@ fun SettingsScreen() {
                         locked.forEach { g ->
                             TallyRow(onClick = { c.appScope.launch { c.db.locks().unlockGroup(g.groupTitle) } }, modifier = Modifier.fillMaxWidth().height(46.dp)) {
                                 Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(groupLabel(g.groupTitle), style = type.body, maxLines = 1, modifier = Modifier.weight(1f))
+                                    Text(lockLabel(c, g.groupTitle), style = type.body, maxLines = 1, modifier = Modifier.weight(1f))
                                     Text(stringResource(R.string.parental_remove), style = type.mono.copy(color = Palette.Tally))
                                 }
                             }
@@ -310,4 +310,15 @@ private fun ToggleRow(label: String, value: Boolean, onChange: (Boolean) -> Unit
             )
         }
     }
+}
+
+/** A category shows its name; a single channel or title locked from the long-press menu shows its own. */
+@Composable
+private fun lockLabel(c: fr.ahmad.tclstreamx.AppContainer, raw: String): String {
+    if (!raw.startsWith(fr.ahmad.tclstreamx.data.db.CHANNEL_LOCK_PREFIX)) return groupLabel(raw)
+    val key = raw.removePrefix(fr.ahmad.tclstreamx.data.db.CHANNEL_LOCK_PREFIX)
+    val name by androidx.compose.runtime.produceState<String?>(null, key) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { c.db.channels().byKey(key)?.name }
+    }
+    return stringResource(R.string.parental_lock_item, name ?: key)
 }

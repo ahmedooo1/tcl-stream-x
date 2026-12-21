@@ -222,6 +222,7 @@ fun AppRoot(playback: PlaybackController) {
             }
         }
         pairingCode?.let { code -> PairingCode(code, Modifier.align(Alignment.TopEnd)) }
+        fr.ahmad.tclstreamx.ui.screens.ItemMenuHost(container)
     }
 }
 
