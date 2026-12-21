@@ -31,6 +31,22 @@ class UiTourTest {
         }
     }
 
+    /** OK held for about a second: one key-down, the repeats a remote sends, then the key-up. */
+    private fun holdOk() {
+        val ui = inst.uiAutomation
+        val down = SystemClock.uptimeMillis()
+        val code = KeyEvent.KEYCODE_DPAD_CENTER
+        ui.injectInputEvent(KeyEvent(down, down, KeyEvent.ACTION_DOWN, code, 0), true)
+        for (r in 1..20) {
+            Thread.sleep(50)
+            val now = SystemClock.uptimeMillis()
+            val flags = if (r == 10) KeyEvent.FLAG_LONG_PRESS else 0
+            ui.injectInputEvent(KeyEvent(down, now, KeyEvent.ACTION_DOWN, code, r, 0, -1, 0, flags), true)
+        }
+        val up = SystemClock.uptimeMillis()
+        ui.injectInputEvent(KeyEvent(down, up, KeyEvent.ACTION_UP, code, 0), true)
+    }
+
     private fun shot(name: String, waitMs: Long = 1_500) {
         Thread.sleep(waitMs)
         CiReport.screenshot("tv-$name")
@@ -87,6 +103,12 @@ class UiTourTest {
             key(KeyEvent.KEYCODE_DPAD_LEFT)
             key(KeyEvent.KEYCODE_DPAD_DOWN, times = 2)
             shot("09-live-ar", 9_000)
+            // Hold OK on a channel like a TV remote (key-down, repeats, key-up): the menu opens and
+            // stays open; the repeats of the held key must not click its first choice.
+            holdOk()
+            shot("09b-live-menu-ar", 1_200)
+            check(UiDevice.getInstance(inst).hasObject(By.text("إلغاء"))) { "the long-press menu did not stay open" }
+            key(KeyEvent.KEYCODE_BACK)
         }
         inst.runOnMainSync { AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList()) }
     }

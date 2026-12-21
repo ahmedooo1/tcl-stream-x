@@ -79,6 +79,11 @@ import fr.ahmad.tclstreamx.ui.theme.Palette
 import fr.ahmad.tclstreamx.ui.theme.isCompactWidth
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 
 object Routes {
     const val HOME = "home"
@@ -196,7 +201,16 @@ fun AppRoot(playback: PlaybackController) {
             )
         )
     }
-    Box(Modifier.fillMaxSize().then(backdrop)) {
+    Box(
+        Modifier.fillMaxSize().then(backdrop).onPreviewKeyEvent { e ->
+            // Tracks OK for the long-press menu, which opens on the release (ItemMenu).
+            if (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter) {
+                if (e.type == KeyEventType.KeyDown) fr.ahmad.tclstreamx.ui.screens.ItemMenu.okHeld = true
+                else if (e.type == KeyEventType.KeyUp) fr.ahmad.tclstreamx.ui.screens.ItemMenu.okReleased()
+            }
+            false
+        }
+    ) {
         if (compact) {
             // Phone: content on top, a bottom bar with the main sections (thumb reach), no rail.
             // Below the status bar and the notch, except in the player which draws edge to edge.

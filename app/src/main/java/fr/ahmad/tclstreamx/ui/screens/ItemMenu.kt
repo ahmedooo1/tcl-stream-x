@@ -21,6 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,9 +58,25 @@ object ItemMenu {
     var request by mutableStateOf<Request?>(null)
         private set
 
-    fun item(key: String, resume: Boolean = false) { request = Request(key = key, resume = resume) }
-    fun group(group: String) { if (group.isNotBlank()) request = Request(group = group) }
+    /** OK is down on the remote (kept by the app root). */
+    var okHeld = false
+    private var pending: Request? = null
+
+    fun item(key: String, resume: Boolean = false) = open(Request(key = key, resume = resume))
+    fun group(group: String) { if (group.isNotBlank()) open(Request(group = group)) }
     fun close() { request = null }
+
+    /**
+     * With the remote, the long press fires while OK is still held: the menu waits for the release,
+     * so the held key neither clicks a choice of the menu nor stays pressed on the row behind it.
+     */
+    private fun open(r: Request) { if (okHeld) pending = r else request = r }
+
+    /** OK released (app root): shows the menu asked for during the press. */
+    fun okReleased() {
+        okHeld = false
+        pending?.let { request = it; pending = null }
+    }
 }
 
 private class Entry(val label: String, val caution: Boolean = false, val run: () -> Unit)
@@ -111,9 +132,17 @@ fun ItemMenuHost(c: AppContainer) {
     }
     val title = ch?.name ?: group?.let { groupLabel(it) } ?: ""
     val first = remember(req) { FocusRequester() }
+    // The menu opens while OK is still held: the repeats of that press would click the first choice
+    // and close the menu at once. OK only counts from a new press made inside the menu.
+    val armed = remember(req) { BooleanArray(1) }
     Dialog(onDismissRequest = ItemMenu::close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier
+                .onPreviewKeyEvent { e ->
+                    if (e.key != Key.DirectionCenter && e.key != Key.Enter && e.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+                    if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) armed[0] = true
+                    !armed[0]
+                }
                 .width(460.dp)
                 .background(Palette.Graphite, RoundedCornerShape(16.dp))
                 .border(1.dp, Palette.Hairline, RoundedCornerShape(16.dp))
