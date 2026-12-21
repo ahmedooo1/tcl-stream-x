@@ -92,7 +92,8 @@ class UiTourTest {
             key(KeyEvent.KEYCODE_BACK)                         // asks before leaving
             shot("10-exit-fr", 1_200)
             key(KeyEvent.KEYCODE_DPAD_CENTER, waitMs = 1_500)  // "Rester" has the focus
-            check(UiDevice.getInstance(inst).hasObject(By.text("StreamX"))) { "the app closed instead of staying" }
+            // The app is still in front (the "StreamX" title can be scrolled out of the rail on a short screen).
+            check(UiDevice.getInstance(inst).currentPackageName == inst.targetContext.packageName) { "the app closed instead of staying" }
         }
         inst.runOnMainSync { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar")) }
         ActivityScenario.launch(MainActivity::class.java).use {
