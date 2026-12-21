@@ -30,33 +30,43 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import androidx.compose.ui.platform.LocalContext
 import fr.ahmad.tclstreamx.R
 import fr.ahmad.tclstreamx.data.db.StreamStatus
 import fr.ahmad.tclstreamx.ui.theme.LocalTallyType
 import fr.ahmad.tclstreamx.ui.theme.Palette
-import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
-import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * The one focus language of the app: the row lifts to a lighter graphite and a tally bar lights
@@ -101,6 +111,7 @@ fun TallyRow(
                 }
             }
             .onFocusChanged { if (it.isFocused) onFocus?.invoke() }
+            .holdOk(onClick, onLongClick)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
@@ -143,6 +154,7 @@ fun TallyCard(
             .background(if (focused) Palette.Raised else Palette.Graphite)
             .border(if (focused) 2.dp else 1.dp, if (focused) Palette.Tally else Palette.Hairline, shape)
             .onFocusChanged { if (it.isFocused) onFocus?.invoke() }
+            .holdOk(onClick, onLongClick)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
@@ -298,5 +310,48 @@ fun LiveBadge(modifier: Modifier = Modifier) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(Palette.Ink))
         Spacer(Modifier.width(5.dp))
         Text(stringResource(R.string.live_badge), style = LocalTallyType.current.mono.copy(color = Palette.Ink))
+    }
+}
+
+private class Hold { var job: Job? = null; var fired = false }
+
+/**
+ * Long press with the remote: OK held for the long-press delay. The Compose version of the app turns
+ * only a touch into a long click, never a held key (the emulator tour and a TCL TV showed it: holding
+ * OK just opened the item). The OK key is handled here with a timer started on the first key-down:
+ * released before the delay it is a click, held past it a long click. Repeats sent while the key is
+ * held are swallowed. Touch keeps combinedClickable's long press.
+ */
+@Composable
+private fun Modifier.holdOk(onClick: () -> Unit, onLongClick: (() -> Unit)?): Modifier {
+    if (onLongClick == null) return this
+    val scope = rememberCoroutineScope()
+    val delayMs = LocalViewConfiguration.current.longPressTimeoutMillis
+    val hold = remember { Hold() }
+    val click by rememberUpdatedState(onClick)
+    val longClick by rememberUpdatedState(onLongClick)
+    return onPreviewKeyEvent { e ->
+        if (e.key != Key.DirectionCenter && e.key != Key.Enter && e.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+        when (e.type) {
+            KeyEventType.KeyDown -> {
+                if (e.nativeKeyEvent.repeatCount == 0) {
+                    hold.job?.cancel()
+                    hold.fired = false
+                    hold.job = scope.launch {
+                        delay(delayMs)
+                        hold.fired = true
+                        longClick()
+                    }
+                }
+                true
+            }
+            KeyEventType.KeyUp -> {
+                val job = hold.job ?: return@onPreviewKeyEvent false // pressed elsewhere, released here
+                hold.job = null
+                if (hold.fired) hold.fired = false else { job.cancel(); click() }
+                true
+            }
+            else -> false
+        }
     }
 }
