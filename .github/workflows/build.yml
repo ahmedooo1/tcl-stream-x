@@ -14,7 +14,7 @@ on:
       arch:
         description: "x86 for android-tv 30, x86_64 for google_apis"
         default: "x86"
-  # Full check (channels, sources, emulator) once a day; a push only builds and runs unit tests.
+  # Full check (sources, emulator) once a day; a push builds, checks the channel catalog and runs unit tests.
   schedule:
     - cron: "17 3 * * *"
 
@@ -44,8 +44,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # On every build (about 2 min): without it a push build shipped the committed seed list
+      # (62 channels) instead of the checked catalog (1 600+), until the next nightly run.
       - name: Check built-in channels (manifest + segment of every candidate)
-        if: env.FULL == 'true'
         run: |
           COUNTRY=$(curl -s --max-time 5 https://ipinfo.io/country || echo "?")
           if ! python3 tools/build_catalog.py --check --checked-from "GitHub Actions runner, country ${COUNTRY}" > catalog.log 2>&1; then
