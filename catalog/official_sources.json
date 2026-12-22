@@ -1,5 +1,5 @@
 {
- "_doc": "Allowlist of free channels whose live stream is published by the broadcaster itself (own domain or a CDN hostname carrying the broadcaster's name), without login, subscription or DRM. Each rule matches iptv-org entries by tvg-id AND url regex; anything else (restreams, raw IPs, pirate hosts) is rejected by construction. 'geo' documents a known territorial restriction; the app never tries to circumvent it. In addition, any stream served from the same registrable domain as the channel's official website (iptv-org database) is accepted automatically, but only shipped if the CI check reaches it. Free ad-supported platforms (Pluto TV, Plex, Rakuten TV, Tubi, Xumo, Stirr, Roku) count as official distributors of their own channels.",
+ "_doc": "Allowlist of free channels whose live stream is published by the broadcaster itself (own domain or a CDN hostname carrying the broadcaster's name), without login, subscription or DRM. Each rule matches iptv-org entries by tvg-id AND url regex; anything else (restreams, raw IPs, pirate hosts) is rejected by construction. 'geo' documents a known territorial restriction; the app never tries to circumvent it. In addition, any stream served from the same registrable domain as the channel's official website (iptv-org database) is accepted automatically, but only shipped if the CI check reaches it. Free ad-supported platforms (Pluto TV, Plex, Rakuten TV, Tubi, Xumo, Stirr, Roku) count as official distributors of their own channels. Streams from 'broadcaster_hosts' (hosts run by or for a named broadcaster, for its own channels) are accepted the same way: only shipped if the CI check reaches them.",
  "upstream": "https://github.com/iptv-org/iptv (streams/*.m3u) used only as an index of URLs; ownership is enforced by url_regex below.",
  "countries": [
   "fr",
@@ -549,6 +549,23 @@
    "lang": "en",
    "owner": "Olympic Channel (IOC)",
    "geo": "restricted"
+  }
+ ],
+ "broadcaster_hosts": [
+  {
+   "host_regex": "^rotana\\.hibridcdn\\.net$",
+   "owner": "Rotana Media Group",
+   "note": "Rotana's own account on the Hibrid CDN (the host carries the broadcaster's name); free channels shown on rotana.net."
+  },
+  {
+   "host_regex": "^shd-[a-z0-9-]+\\.edgenextcdn\\.net$",
+   "owner": "MBC Group (Shahid)",
+   "note": "Shahid, MBC Group's platform, serves its free live and FAST channels from shd-* hosts; shipped only if reachable without login."
+  },
+  {
+   "host_regex": "^live-[a-z0-9-]+\\.spacetoongo\\.com$",
+   "owner": "Spacetoon",
+   "note": "Spacetoon Go, Spacetoon's own domain; shipped only if reachable without login."
   }
  ],
  "platform_lists": [

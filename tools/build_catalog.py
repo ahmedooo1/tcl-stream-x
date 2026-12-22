@@ -207,6 +207,8 @@ PAID_BRANDS = re.compile(
     re.IGNORECASE,
 )
 
+PREMIUM_TIER = re.compile(r"\+|\bplus\b|\bvip\b|premium", re.IGNORECASE)
+
 
 def registrable(host: str) -> str:
     host = host.lower().split(":")[0].strip(".")
@@ -239,18 +241,27 @@ def main() -> int:
         logos.setdefault(key, row["url"])
         logos.setdefault(row["channel"], row["url"])
 
+    broadcaster_hosts = rules.get("broadcaster_hosts", [])
+
     def auto_rule(tvg_id: str, url: str) -> dict | None:
         """Accept a stream served from the same registrable domain as the channel's official website."""
         base, _, feed = tvg_id.partition("@")
         db = channels_db.get(base)
         if not db or base in blocked or db.get("is_nsfw") == "TRUE" or db.get("closed"):
             return None
-        if PAID_BRANDS.search(db.get("name", "")) or PAID_BRANDS.search(db.get("network") or ""):
-            return None
         host = urllib.parse.urlparse(url).netloc.lower().split(":")[0]
+        owned = next((h for h in broadcaster_hosts if re.search(h["host_regex"], host)), None)
+        name = db.get("name", "")
+        if PAID_BRANDS.search(name) or PAID_BRANDS.search(db.get("network") or ""):
+            # Brands with paid packages: elsewhere these are restreams. From the broadcaster's own host
+            # their free-to-air channels are accepted; premium tiers (+, Plus, VIP, Premium) never are.
+            if owned is None or PREMIUM_TIER.search(name):
+                return None
         site = registrable(urllib.parse.urlparse(db.get("website") or "").netloc)
         if site and site == registrable(host):
             source = "domain-match: " + site
+        elif owned is not None:
+            source = "broadcaster host: " + owned["owner"]
         else:
             cdn = next((sfx for sfx in TRUSTED_CDN_SUFFIXES if host == sfx or host.endswith("." + sfx)), None)
             if cdn is None:
