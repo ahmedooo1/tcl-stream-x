@@ -8,7 +8,7 @@ on:
   push:
     # main carries the TV editions too: their fixes ship from the same branch as Android.
     branches: [main, multiplatform-tv]
-    paths: ['tv-platforms/**', '.github/workflows/tv-platforms.yml']
+    paths: ['tv-platforms/**', '.github/workflows/tv-platforms.yml', 'catalog/**', 'tools/build_catalog.py']
   pull_request:
     paths: ['tv-platforms/**', '.github/workflows/tv-platforms.yml']
   workflow_dispatch:
@@ -39,6 +39,20 @@ jobs:
         run: npm run typecheck
       - name: Unit tests (parsers, Xtream, storage, guide, texts, player)
         run: npm test
+      # Same check as the Android build: the TV editions ship the checked catalog of free channels
+      # (built by tools/build_catalog.py at the repository root), not the copy in the repository.
+      - name: Check built-in channels (manifest + segment of every candidate)
+        working-directory: .
+        run: |
+          COUNTRY=$(curl -s --max-time 5 https://ipinfo.io/country || echo "?")
+          if python3 tools/build_catalog.py --check --checked-from "GitHub Actions runner, country ${COUNTRY}" \
+              --out tv-platforms/shared/assets/catalog.json --report "$RUNNER_TEMP/tv-catalog.md" > "$RUNNER_TEMP/catalog.log" 2>&1; then
+            head -n 6 "$RUNNER_TEMP/tv-catalog.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            tail -25 "$RUNNER_TEMP/catalog.log" | while read -r l; do echo "::warning::$l"; done
+            git checkout -- tv-platforms/shared/assets/catalog.json
+            echo "::warning::catalog check failed, the TV editions keep the catalog committed in the repository"
+          fi
       - name: Build both editions
         env:
           TV_BUILD: ${{ github.run_number }}
