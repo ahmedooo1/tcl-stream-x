@@ -50,7 +50,8 @@ try {
 metrics.sampleVideo = sample ? 'ffmpeg testsrc2 (VP9)' : 'none';
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--allow-file-access-from-files'] });
 // bypassCSP only lets the harness evaluate its own checks; the app itself runs under its CSP.
-const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, bypassCSP: true });
+// The walkthrough reads French texts: the TV language is French (the app follows the TV's language).
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, bypassCSP: true, locale: 'fr-FR' });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 
