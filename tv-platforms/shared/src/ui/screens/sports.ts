@@ -9,7 +9,7 @@
  */
 import type { Ctx, Screen } from '../app';
 import { clock, h, img, onActivate } from '../dom';
-import { getLang, t } from '../../i18n/index';
+import { intlLocale, t } from '../../i18n/index';
 import { esc } from '../../core/text';
 import { ContentKind } from '../../core/m3u';
 import type { Channel } from '../../storage/model';
@@ -42,7 +42,7 @@ export function sportsScreen(ctx: Ctx): Screen {
   const matches = new Map<string, Match>();
   let whereReturn: HTMLElement | null = null;
   const region = () => ctx.settings.value.sportsRegion ?? 'FR';
-  const locale = () => (getLang() === 'ar' ? 'ar' : 'fr-FR');
+  const locale = () => intlLocale();
 
   function renderRegion() { reg.textContent = `${t(region() === 'FR' ? 'sports_region_fr' : 'sports_region_mena')}  ⇄`; }
 

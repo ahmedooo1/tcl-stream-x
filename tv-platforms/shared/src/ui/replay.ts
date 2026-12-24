@@ -5,7 +5,7 @@
  */
 import type { Ctx } from './app';
 import { clock, onActivate } from './dom';
-import { getLang, t } from '../i18n/index';
+import { intlLocale, t } from '../i18n/index';
 import { esc } from '../core/text';
 import type { Channel } from '../storage/model';
 import type { PlayItem } from '../player/controller';
@@ -22,7 +22,7 @@ function dayIndex(ms: number): number {
   return ms >= today ? 0 : Math.floor((today - ms) / 86_400_000) + 1;
 }
 const dayLabel = (i: number) => i === 0 ? t('replay_today') : i === 1 ? t('replay_yesterday')
-  : new Intl.DateTimeFormat(getLang() === 'ar' ? 'ar' : 'fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(Date.now() - i * 86_400_000));
+  : new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(Date.now() - i * 86_400_000));
 
 /** Fills `box` with the replay list of `ch`; `onPlay` gets the item to play. */
 export async function showReplay(ctx: Ctx, host: HTMLElement, ch: Channel, onPlay: (item: PlayItem) => void): Promise<void> {

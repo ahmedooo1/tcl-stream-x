@@ -52,7 +52,11 @@ fun SettingsScreen() {
     val programmes by remember { c.db.epg().observeCount() }.collectAsState(initial = 0)
     val first = remember { FocusRequester() }
     val current = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-    val languages = listOf("" to stringResource(R.string.settings_language_system), "fr" to "Français", "ar" to "العربية")
+    val languages = listOf(
+        "" to stringResource(R.string.settings_language_system),
+        "fr" to "Français", "ar" to "العربية", "en" to "English", "de" to "Deutsch",
+        "es" to "Español", "tr" to "Türkçe", "ku" to "Kurdî (Kurmancî)",
+    )
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 
     val focusListState = rememberLazyListState()

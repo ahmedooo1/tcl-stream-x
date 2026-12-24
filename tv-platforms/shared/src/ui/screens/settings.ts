@@ -6,7 +6,7 @@ import { systemLang } from '../app';
 import type { Ctx, Screen } from '../app';
 import { h, onActivate } from '../dom';
 import { groupLabel } from '../labels';
-import { t } from '../../i18n/index';
+import { LANGS, t, type Lang } from '../../i18n/index';
 import { esc } from '../../core/text';
 import { S } from '../../storage/db';
 import { developerCard } from '../about';
@@ -46,8 +46,7 @@ export function settingsScreen(ctx: Ctx): Screen {
     body.innerHTML = `
       ${section(t('settings_language'))}
       ${row('lang:', t('settings_language_system'), s.langChoice === '' ? '●' : '', 'tally')}
-      ${row('lang:fr', 'Français', s.langChoice === 'fr' ? '●' : '', 'tally')}
-      ${row('lang:ar', 'العربية', s.langChoice === 'ar' ? '●' : '', 'tally')}
+      ${LANGS.map(([l, name]) => row('lang:' + l, name, s.langChoice === l ? '●' : '', 'tally')).join('')}
       ${section(t('nav_live'))}
       ${toggle('preview', t('settings_preview'), s.previewOnFocus)}
       ${toggle('autorefresh', t('settings_autorefresh'), s.autoRefresh)}
@@ -88,7 +87,7 @@ export function settingsScreen(ctx: Ctx): Screen {
   onActivate(body, async (k) => {
     const keep = k;
     if (k.startsWith('lang:')) {
-      const choice = k.substring(5) as '' | 'fr' | 'ar';
+      const choice = k.substring(5) as '' | Lang;
       await ctx.saveSettings({ langChoice: choice, lang: choice || systemLang() });
     }
     else if (k === 'update') {

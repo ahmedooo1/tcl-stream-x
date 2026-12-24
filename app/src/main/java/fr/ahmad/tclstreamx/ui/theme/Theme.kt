@@ -74,7 +74,11 @@ val LocalTallyType = staticCompositionLocalOf<TallyType> { error("TallyTheme mis
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TallyTheme(content: @Composable () -> Unit) {
-    val arabic = LocalConfiguration.current.locales[0].language == "ar"
+    val language = LocalConfiguration.current.locales[0].language
+    val arabic = language == "ar"
+    // IBM Plex Sans Arabic has no ş, ğ or İ: Turkish and Kurdish (Kurmanji) body text uses the system
+    // font, which has every Latin letter, instead of mixing two fonts inside a word.
+    val bodyFamily = if (language == "tr" || language == "ku") FontFamily.Default else PlexSans
     // Phones: the TV-scale display type would wrap a single word ("Bonjour") on two lines.
     val phone = LocalConfiguration.current.screenWidthDp < 600
     val headlineFamily = if (arabic) PlexSans else Condensed
@@ -89,10 +93,10 @@ fun TallyTheme(content: @Composable () -> Unit) {
             fontSize = if (phone) (if (arabic) 20.sp else 24.sp) else if (arabic) 26.sp else 32.sp,
             lineHeight = if (phone) (if (arabic) 30.sp else 26.sp) else if (arabic) 38.sp else 34.sp,
         ),
-        title = TextStyle(fontFamily = PlexSans, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 26.sp, color = Palette.Text),
-        body = TextStyle(fontFamily = PlexSans, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp, color = Palette.Text),
-        bodySmall = TextStyle(fontFamily = PlexSans, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 19.sp, color = Palette.TextDim),
-        label = TextStyle(fontFamily = PlexSans, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 18.sp, color = Palette.TextDim),
+        title = TextStyle(fontFamily = bodyFamily, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 26.sp, color = Palette.Text),
+        body = TextStyle(fontFamily = bodyFamily, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp, color = Palette.Text),
+        bodySmall = TextStyle(fontFamily = bodyFamily, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 19.sp, color = Palette.TextDim),
+        label = TextStyle(fontFamily = bodyFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 18.sp, color = Palette.TextDim),
         numeral = TextStyle(fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 30.sp, color = Palette.Text),
         numeralSmall = TextStyle(fontFamily = Condensed, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 20.sp, color = Palette.TextDim),
         mono = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, color = Palette.TextDim),

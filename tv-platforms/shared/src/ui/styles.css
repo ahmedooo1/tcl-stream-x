@@ -152,3 +152,5 @@ body.no-rail #rail, body.no-rail #dim { display: none; }
 /* VirtualList: a row or tile still loading (focusable, the size of the real one). */
 .vph { width: 100%; height: 100%; border-radius: 12rem; background: var(--raised); opacity: .55; }
 .vph.focused { opacity: 1; outline: 2rem solid var(--tally); outline-offset: -2rem; }
+/* IBM Plex Sans Arabic has no ş, ğ or İ: Turkish and Kurdish (Kurmanji) body text uses the TV's font, which has every Latin letter. */
+html:lang(tr) body, html:lang(ku) body { font-family: sans-serif; }

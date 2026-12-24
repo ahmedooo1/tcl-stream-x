@@ -12,7 +12,7 @@ import { parseRef, resolveRef } from '../xtream/urls';
 import { FocusManager } from './focus';
 import { h, installImageFallback, onActivate } from './dom';
 import { icon } from './icons';
-import { getLang, Key, setLang, t, Lang } from '../i18n/index';
+import { getLang, Key, LANGS, setLang, t, Lang } from '../i18n/index';
 import { esc } from '../core/text';
 import type { Action, Platform } from '../platform/platform';
 import { Store } from '../core/store';
@@ -112,7 +112,11 @@ export interface DialogOptions {
 const DEFAULTS: AppSettings = { lang: 'fr', langChoice: '', autoCheckBuiltin: true, lastBuiltinCheck: 0, subtitleStyle: 0, previewOnFocus: true, epgUrl: '', autoRefresh: true, lastEpgRefresh: 0, subtitleScale: 1, sportsRegion: 'FR' };
 
 /** The TV's language when it is Arabic, else French (the two languages of the app). */
-export const systemLang = (): Lang => ((navigator.languages?.[0] ?? navigator.language ?? 'fr').toLowerCase().startsWith('ar') ? 'ar' : 'fr');
+/** The TV's language when the app has it, else French. */
+export const systemLang = (): Lang => {
+  const tag = (navigator.languages?.[0] ?? navigator.language ?? 'fr').toLowerCase();
+  return LANGS.find(([l]) => tag === l || tag.startsWith(l + '-'))?.[0] ?? 'fr';
+};
 
 export async function startApp(platform: Platform, screens: Record<Route, ScreenFactory>, catalog: CatalogFile | null): Promise<void> {
   const root = document.getElementById('app')!;
