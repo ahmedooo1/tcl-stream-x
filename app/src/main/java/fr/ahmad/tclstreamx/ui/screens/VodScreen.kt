@@ -60,6 +60,7 @@ import fr.ahmad.tclstreamx.data.db.ChannelEntity
 import fr.ahmad.tclstreamx.data.db.ContentKind
 import fr.ahmad.tclstreamx.data.db.GroupCount
 import fr.ahmad.tclstreamx.data.db.firstOfLineup
+import fr.ahmad.tclstreamx.data.db.pagingFiltered
 import fr.ahmad.tclstreamx.data.db.pagingSorted
 import fr.ahmad.tclstreamx.data.m3u.M3uParser
 import fr.ahmad.tclstreamx.data.vod.Genre
