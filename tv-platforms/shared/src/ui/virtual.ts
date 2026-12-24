@@ -15,7 +15,16 @@ export interface VirtualOptions<T> {
   onFocus?(item: T, index: number): void;
   onActivate?(item: T, index: number): void;
   onLong?(item: T, index: number): void;
+  /**
+   * Gives the focus back to an element (the app's FocusManager). Rows still loading are drawn as
+   * empty focusable cells, so holding Down keeps moving instead of stopping at the last loaded row;
+   * when the page arrives the cell is filled in place and, if it had the focus, keeps it.
+   */
+  focus?(el: HTMLElement): void;
 }
+
+/** A row or tile whose page is still loading: the size of the real one, focusable, empty. */
+const PLACEHOLDER = '<div class="fx vph"></div>';
 
 const remPx = () => window.innerWidth / 960;
 
@@ -109,14 +118,25 @@ export class VirtualList<T> {
     const gap = (this.o.gap ?? 0) * remPx();
     const colW = 100 / this.cols;
     for (let i = from; i <= to; i++) {
-      if (this.rendered.has(i)) continue;
       const item = this.item(i);
-      if (item === undefined) continue;
+      const done = this.rendered.get(i);
+      if (done) {
+        // A placeholder whose page has arrived: filled in place, focus kept.
+        if (done.dataset.ph && item !== undefined) {
+          const hadFocus = done.contains(document.querySelector('.focused'));
+          delete done.dataset.ph;
+          done.innerHTML = this.o.render(item, i);
+          const fx = done.querySelector<HTMLElement>('.fx');
+          if (hadFocus && fx) this.o.focus?.(fx);
+        }
+        continue;
+      }
       const wrap = document.createElement('div');
       wrap.dataset.i = String(i);
       const r = Math.floor(i / this.cols), c = i % this.cols;
       wrap.style.cssText = `position:absolute;top:${r * rowPx}px;inset-inline-start:calc(${c * colW}% + ${gap / 2}px);width:calc(${colW}% - ${gap}px);height:${rowPx - gap}px`;
-      wrap.innerHTML = this.o.render(item, i);
+      if (item === undefined) { wrap.dataset.ph = '1'; wrap.innerHTML = PLACEHOLDER; }
+      else wrap.innerHTML = this.o.render(item, i);
       this.inner.append(wrap);
       this.rendered.set(i, wrap);
     }

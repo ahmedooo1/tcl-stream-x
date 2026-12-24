@@ -369,6 +369,7 @@ export function vodScreen(shelf: Shelf) {
         const data = rows;
         // The virtual list owns focus and clicks of its cells: no data-k on them.
         list = new VirtualList<Channel>({
+          focus: (el) => ctx.focus.focus(el),
           rowHeight: 250, columns: 4, gap: 16, total: shown, pageSize: 120,
           load: async (o, l) => (data ? data.slice(o, o + l) : lu.load(o, l)),
           render: (c) => tallPoster(c),

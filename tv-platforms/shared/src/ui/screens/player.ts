@@ -179,6 +179,7 @@ export function playerScreen(ctx: Ctx, params: Record<string, unknown>): Screen 
     const total = await ctx.db.countOf(p, ch.kind, g);
     channelList?.destroy();
     channelList = new VirtualList<Channel>({
+          focus: (el) => ctx.focus.focus(el),
       rowHeight: 52, total,
       load: (o, l) => ctx.db.channelsOf(p, ch.kind, g, o, l),
       render: (c) => `<div class="row fx${c.channelKey === ui().item?.key ? ' selected' : ''}" style="height:52rem"><span class="t-numeral-s" style="width:52rem">${c.position}</span><span class="grow t-body auto ellipsis">${esc(c.name)}</span><span class="dot s${c.status}"></span></div>`,

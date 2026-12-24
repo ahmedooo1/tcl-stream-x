@@ -149,3 +149,6 @@ body.no-rail #rail, body.no-rail #dim { display: none; }
 [dir='rtl'] .field.focused, [dir='rtl'] .field:focus { box-shadow: inset -4rem 0 0 var(--tally); }
 .field::placeholder { color: var(--text-faint); }
 .logo { width: 100%; height: 100%; }
+/* VirtualList: a row or tile still loading (focusable, the size of the real one). */
+.vph { width: 100%; height: 100%; border-radius: 12rem; background: var(--raised); opacity: .55; }
+.vph.focused { opacity: 1; outline: 2rem solid var(--tally); outline-offset: -2rem; }

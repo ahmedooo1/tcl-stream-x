@@ -149,7 +149,21 @@ await page.waitForTimeout(400);
 metrics.holdMenu = await page.evaluate(() => Array.from(document.querySelectorAll('.dialog .buttons .row')).map((r) => r.textContent.trim()));
 await shot('04b-live-menu');
 await key('Escape', 1, 300);
+
 metrics.liveFocused = await focusedText();
+
+// Holding Down past the loaded pages (120 rows a page): rows still loading take the focus, so it keeps going.
+for (let i = 0; i < 200; i++) await page.keyboard.press('ArrowDown');
+await page.waitForTimeout(1500);
+metrics.deepFocus = await page.evaluate(() => { const f = document.querySelector('.focused'); const w = f?.closest('[data-i]'); return { index: w ? Number(w.dataset.i) : null, text: f?.textContent.replace(/\s+/g, ' ').trim().slice(0, 40) ?? null }; });
+
+// Search inside the category: the count and the rows follow the field.
+await page.evaluate(() => { const i = document.querySelector('.lfilter'); i.value = 'chaine 12'; i.dispatchEvent(new Event('input')); });
+await page.waitForTimeout(1200);
+metrics.liveFilter = await page.evaluate(() => ({ count: document.querySelector('.lhead .t-mono')?.textContent, firstRows: Array.from(document.querySelectorAll('.clist .row')).slice(0, 3).map((r) => r.textContent.replace(/\s+/g, ' ').trim()) }));
+await shot('04c-live-filter');
+await page.evaluate(() => { const i = document.querySelector('.lfilter'); i.value = ''; i.dispatchEvent(new Event('input')); });
+await page.waitForTimeout(1200);
 
 // Country / language strip above the list.
 await key('ArrowUp', 70, 15);

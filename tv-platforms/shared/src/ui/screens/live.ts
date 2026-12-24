@@ -11,7 +11,7 @@ import type { Ctx, Screen } from '../app';
 import { h, clock, logoHtml, onActivate } from '../dom';
 import { groupLabel } from '../labels';
 import { t } from '../../i18n/index';
-import { esc } from '../../core/text';
+import { esc, normalize } from '../../core/text';
 import { ContentKind } from '../../core/m3u';
 import type { Channel, Playlist } from '../../storage/model';
 import { itemFromChannel } from '../../player/controller';
@@ -21,6 +21,8 @@ import { itemMenu } from '../itemmenu';
 const FAV = '\u0000fav';
 const ALL = '\u0000all';
 const PREVIEW_DWELL_MS = 700;
+/** Most entries read to search a category in memory (as in the films and series grids). */
+const MAX_FILTER = 20000;
 
 function statusText(s: number): string {
   return t((['status_unknown', 'status_online', 'status_offline', 'status_forbidden', 'status_forbidden', 'status_drm', 'status_timeout', 'status_invalid', 'status_auth'] as const)[s] ?? 'status_unknown');
@@ -35,6 +37,7 @@ export function liveScreen(ctx: Ctx, params: Record<string, unknown>): Screen {
     <main style="flex:1;min-width:0;display:flex;flex-direction:column;padding:0 12rem">
       <div class="rstrip chips" data-scroll="x" data-restore style="flex:none;margin-bottom:6rem"></div>
       <div class="lhead" style="display:flex;align-items:baseline;gap:12rem;height:40rem"></div>
+      <input class="field fx auto lfilter" type="text" style="flex:none;height:38rem;margin:2rem 0 8rem" placeholder="${esc(t('live_filter_hint'))}" autocomplete="off" spellcheck="false">
       <div class="clist" style="flex:1;min-height:0"></div>
     </main>
     <aside class="side" style="width:330rem;flex:none;padding:0 32rem 0 10rem;display:flex;flex-direction:column;gap:12rem">
@@ -48,6 +51,13 @@ export function liveScreen(ctx: Ctx, params: Record<string, unknown>): Screen {
   const src = el.querySelector<HTMLElement>('.src')!;
   const glist = el.querySelector<HTMLElement>('.glist')!;
   const head = el.querySelector<HTMLElement>('.lhead')!;
+  // Search inside the current category: filters as the user types, cleared when the category changes.
+  const lfilter = el.querySelector<HTMLInputElement>('.lfilter')!;
+  let query = '';
+  let filterTimer = 0;
+  const applyFilter = () => { window.clearTimeout(filterTimer); if (lfilter.value !== query) { query = lfilter.value; void renderList(); } };
+  lfilter.addEventListener('input', () => { window.clearTimeout(filterTimer); filterTimer = window.setTimeout(applyFilter, 300); });
+  lfilter.addEventListener('keydown', (e) => { if (e.keyCode === 13 || e.keyCode === 65376) { lfilter.blur(); applyFilter(); } });
   const rstrip = el.querySelector<HTMLElement>('.rstrip')!;
   let region: string | null = null;
   const clist = el.querySelector<HTMLElement>('.clist')!;
@@ -126,13 +136,20 @@ export function liveScreen(ctx: Ctx, params: Record<string, unknown>): Screen {
       total = lu.total;
       load = lu.load;
     }
+    const words = normalize(query).split(' ').filter((w) => w !== '');
+    if (words.length) {
+      const hits = (await load(0, Math.min(total, MAX_FILTER))).filter((c) => { const n = normalize(c.name); return words.every((w) => n.includes(w)); });
+      total = hits.length;
+      load = async (o, l) => hits.slice(o, o + l);
+    }
     const title = g === FAV ? t('group_favorites') : g === ALL ? t('group_all') : groupLabel(g);
     head.innerHTML = `<span class="t-headline auto ellipsis" style="max-width:60%">${esc(title)}</span><span class="t-mono">${total}</span>
       <span class="row fx" data-k="guide" style="min-height:32rem;margin-inline-start:auto"><span class="t-label" style="white-space:nowrap">${esc(t('live_guide'))}</span></span>
       <span class="row fx" data-k="check" style="min-height:32rem;max-width:170rem"><span class="t-label ellipsis chk" style="white-space:nowrap">${esc(checkLabel())}</span></span>`;
     currentLoad = { total, load };
-    if (total === 0) { clist.innerHTML = `<div class="empty t-body dim">${esc(t('live_empty'))}</div>`; return; }
+    if (total === 0) { clist.innerHTML = `<div class="empty t-body dim">${esc(words.length ? t('live_filter_none', query) : t('live_empty'))}</div>`; return; }
     list = new VirtualList<Channel>({
+          focus: (el) => ctx.focus.focus(el),
       rowHeight: 52,
       total,
       load,
@@ -186,6 +203,7 @@ export function liveScreen(ctx: Ctx, params: Record<string, unknown>): Screen {
       await renderList();
       return;
     }
+    if (group !== k) { query = ''; lfilter.value = ''; }
     group = k;
     glist.querySelectorAll('.row').forEach((r) => r.classList.toggle('selected', (r as HTMLElement).dataset.k === k));
     await renderList();
