@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import fr.ahmad.tclstreamx.data.db.pagingFiltered
 
 sealed interface GroupSel {
     data object All : GroupSel
@@ -59,10 +60,13 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         .flatMapLatest { (p, r) -> c.db.channels().observeCount(p, ContentKind.LIVE, r) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    val channels: Flow<PagingData<ChannelEntity>> = combine(playlistId, group, region) { p, g, r -> Triple(p, g, r) }
-        .flatMapLatest { (p, g, r) ->
+    /** Search field above the channel list: narrows the current category (cleared when it changes). */
+    val query = MutableStateFlow("")
+
+    val channels: Flow<PagingData<ChannelEntity>> = combine(playlistId, group, region, query) { p, g, r, q -> Quad(p, g, r, q) }
+        .flatMapLatest { (p, g, r, q) ->
             Pager(PagingConfig(pageSize = PAGE, prefetchDistance = PAGE, enablePlaceholders = true, maxSize = PAGE * 10)) {
-                c.db.channels().paging(p, (g as? GroupSel.Named)?.title, if (g == GroupSel.Favorites) 1 else 0, ContentKind.LIVE, r)
+                c.db.channels().pagingFiltered(p, (g as? GroupSel.Named)?.title, if (g == GroupSel.Favorites) 1 else 0, ContentKind.LIVE, r, 0, q)
             }.flow
         }
         .cachedIn(viewModelScope)
@@ -119,3 +123,5 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         private const val PAGE = 60
     }
 }
+
+private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)

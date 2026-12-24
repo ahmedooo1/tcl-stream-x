@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.paging.compose.itemKey
+import androidx.paging.LoadState
 import androidx.tv.material3.Text
 import fr.ahmad.tclstreamx.R
 import fr.ahmad.tclstreamx.TclApp
@@ -88,6 +88,7 @@ fun LiveScreen(navigator: Navigator, playback: PlaybackController, vm: LiveViewM
     val favorites by vm.favoriteKeys.collectAsState()
     val focused by vm.focused.collectAsState()
     val progress by vm.checkProgress.collectAsState()
+    val query by vm.query.collectAsState()
     val paged = vm.channels.collectAsLazyPagingItems()
     val listState = rememberLazyListState()
     val firstChannel = remember { FocusRequester() }
@@ -151,34 +152,40 @@ fun LiveScreen(navigator: Navigator, playback: PlaybackController, vm: LiveViewM
                     )
                 }
             }
-            if (paged.itemCount == 0) {
-                Text(stringResource(R.string.live_empty), style = type.body.copy(color = Palette.TextDim), modifier = Modifier.padding(top = 24.dp))
+            CategorySearch(group, query, { vm.query.value = it }, hint = R.string.live_filter_hint, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+            if (paged.itemCount == 0 && paged.loadState.refresh !is LoadState.Loading) {
+                Text(
+                    if (query.isNotBlank()) stringResource(R.string.live_filter_none, query) else stringResource(R.string.live_empty),
+                    style = type.body.copy(color = Palette.TextDim),
+                    modifier = Modifier.padding(top = 24.dp),
+                )
             }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize().remoteListFocus(listState, leaveUpward = true).restoreListFocus(),
                 contentPadding = PaddingValues(bottom = 32.dp),
             ) {
-                items(count = paged.itemCount, key = paged.itemKey { it.id }) { index ->
+                // Keyed by position, and a row still loading is the same ChannelRow (empty, focusable): holding
+                // Down keeps moving through the list while pages load, and the row fills in place.
+                items(count = paged.itemCount) { index ->
                     val ch = paged[index]
-                    if (ch == null) {
-                        Box(Modifier.fillMaxWidth().height(ROW_HEIGHT))
-                    } else {
-                        ChannelRow(
-                            ch = ch,
-                            favorite = ch.channelKey in favorites,
-                            modifier = if (index == 0) Modifier.focusRequester(firstChannel) else Modifier,
-                            onFocus = { vm.focused.value = ch },
-                            onClick = { open(ch) },
-                            onLongClick = { ItemMenu.item(ch.channelKey) },
-                        )
-                    }
+                    ChannelRow(
+                        ch = ch,
+                        favorite = ch != null && ch.channelKey in favorites,
+                        modifier = if (index == 0) Modifier.focusRequester(firstChannel) else Modifier,
+                        onFocus = { if (ch != null) vm.focused.value = ch },
+                        onClick = { if (ch != null) open(ch) },
+                        onLongClick = { if (ch != null) ItemMenu.item(ch.channelKey) },
+                    )
                 }
             }
         }
     }
 
-    val chooseGroup: (GroupSel) -> Unit = { vm.group.value = it }
+    val chooseGroup: (GroupSel) -> Unit = {
+        if (vm.group.value != it) vm.query.value = ""
+        vm.group.value = it
+    }
 
     when {
         compact -> Column(Modifier.fillMaxSize().padding(top = 8.dp)) {
@@ -282,7 +289,7 @@ private val ROW_HEIGHT = 58.dp
 
 @Composable
 private fun ChannelRow(
-    ch: ChannelEntity,
+    ch: ChannelEntity?,
     favorite: Boolean,
     modifier: Modifier,
     onFocus: () -> Unit,
@@ -292,6 +299,7 @@ private fun ChannelRow(
     val type = LocalTallyType.current
     val compact = isCompactWidth()
     TallyRow(onClick = onClick, onLongClick = onLongClick, onFocus = onFocus, modifier = modifier.fillMaxWidth().height(ROW_HEIGHT)) { focused ->
+        if (ch == null) return@TallyRow
         Row(Modifier.fillMaxSize().padding(horizontal = if (compact) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 ch.position.toString(),

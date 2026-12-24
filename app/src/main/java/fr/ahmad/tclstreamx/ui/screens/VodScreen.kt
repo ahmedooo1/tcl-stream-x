@@ -303,7 +303,9 @@ private val GRID = GridCells.Adaptive(minSize = 156.dp)
 @Composable
 private fun CategoryChannels(category: String, navigator: Navigator, playback: PlaybackController) {
     val c = (LocalContext.current.applicationContext as TclApp).container
-    val rows by remember(category) { c.db.channels().observeCategory(category) }.collectAsState(initial = emptyList())
+    val all by remember(category) { c.db.channels().observeCategory(category) }.collectAsState(initial = emptyList())
+    var query by remember(category) { mutableStateOf("") }
+    val rows = remember(all, query) { all.matching(query) { it.name } }
     val focusListState10 = rememberLazyGridState()
     LazyVerticalGrid(
         columns = GRID,
@@ -312,7 +314,12 @@ private fun CategoryChannels(category: String, navigator: Navigator, playback: P
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) { GridTitle(groupLabel(category), stringResource(R.string.section_free_channels_note)) }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column {
+                GridTitle(groupLabel(category), stringResource(R.string.section_free_channels_note))
+                GridSearch(category, query, { query = it }, empty = rows.isEmpty() && query.isNotBlank())
+            }
+        }
         items(rows, key = { it.id }) { ch ->
             ChannelTile(ch) {
                 playback.play(PlayItem.fromChannel(ch, null))
@@ -330,9 +337,10 @@ private val GRID_PADDING = PaddingValues(start = 16.dp, end = 24.dp, top = 8.dp,
 private fun PlaylistMovies(group: String, region: String?, navigator: Navigator, playback: PlaybackController) {
     val c = (LocalContext.current.applicationContext as TclApp).container
     var sort by remember(group) { mutableIntStateOf(0) }
-    val flow = remember(group, region, sort) {
+    var query by remember(group) { mutableStateOf("") }
+    val flow = remember(group, region, sort, query) {
         Pager(PagingConfig(pageSize = 60, prefetchDistance = 60, enablePlaceholders = true, maxSize = 600)) {
-            c.db.channels().pagingSorted(0, group, 0, ContentKind.MOVIE, region, sort)
+            c.db.channels().pagingFiltered(0, group, 0, ContentKind.MOVIE, region, sort, query)
         }.flow
     }
     val paged = flow.collectAsLazyPagingItems()
@@ -347,13 +355,14 @@ private fun PlaylistMovies(group: String, region: String?, navigator: Navigator,
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 GridTitle(group, if (paged.isFirstLoad()) stringResource(R.string.vod_loading) else stringResource(R.string.vod_items, paged.itemCount))
-                SortChips(sort) { sort = it }
+                GridTools(group, sort, { sort = it }, query, { query = it }, empty = !paged.isFirstLoad() && paged.itemCount == 0)
             }
         }
-        items(count = paged.itemCount, key = paged.itemKey { it.id }) { i ->
-            val ch = paged[i] ?: return@items
+        // Keyed by position: a loading placeholder and the title that replaces it are the same item.
+        items(count = paged.itemCount) { i ->
+            val ch = paged[i]
             ChannelPoster(ch) {
-                playback.play(PlayItem.fromChannel(ch, Lineup(0, group, false, ContentKind.MOVIE, region)))
+                if (ch != null) playback.play(PlayItem.fromChannel(ch, Lineup(0, group, false, ContentKind.MOVIE, region)))
                 navigator.openPlayer()
             }
         }
@@ -385,9 +394,10 @@ private fun PlaylistShows(group: String, region: String?, navigator: Navigator, 
 private fun AccountShows(group: String, region: String?, navigator: Navigator, playback: PlaybackController) {
     val c = (LocalContext.current.applicationContext as TclApp).container
     var sort by remember(group) { mutableIntStateOf(0) }
-    val flow = remember(group, region, sort) {
+    var query by remember(group) { mutableStateOf("") }
+    val flow = remember(group, region, sort, query) {
         Pager(PagingConfig(pageSize = 60, prefetchDistance = 60, enablePlaceholders = true, maxSize = 600)) {
-            c.db.channels().pagingSorted(0, group, 0, ContentKind.SERIES, region, sort)
+            c.db.channels().pagingFiltered(0, group, 0, ContentKind.SERIES, region, sort, query)
         }.flow
     }
     val paged = flow.collectAsLazyPagingItems()
@@ -404,11 +414,11 @@ private fun AccountShows(group: String, region: String?, navigator: Navigator, p
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
                     GridTitle(group, if (paged.isFirstLoad()) stringResource(R.string.vod_loading) else stringResource(R.string.vod_shows, paged.itemCount))
-                    SortChips(sort) { sort = it }
+                    GridTools(group, sort, { sort = it }, query, { query = it }, empty = !paged.isFirstLoad() && paged.itemCount == 0)
                 }
             }
-            items(count = paged.itemCount, key = paged.itemKey { it.id }) { i ->
-                val ch = paged[i] ?: return@items
+            items(count = paged.itemCount) { i ->
+                val ch = paged[i]
                 ChannelPoster(ch) { open = ch }
             }
         }
@@ -428,13 +438,14 @@ private fun PlaylistEpisodeShows(group: String, navigator: Navigator, playback: 
     var shows by remember(group) { mutableStateOf<List<Show>?>(null) }
     var open by remember(group) { mutableStateOf<Show?>(null) }
     var openAccountSeries by remember(group) { mutableStateOf<ChannelEntity?>(null) }
+    var query by remember(group) { mutableStateOf("") }
     LaunchedEffect(group) {
         val all = c.db.channels().allInGroup(ContentKind.SERIES, group, MAX_EPISODES)
         shows = all.groupBy { M3uParser.normalize(M3uParser.seriesShow(it.name)) }
             .values
             .map { eps -> Show(M3uParser.seriesShow(eps.first().name), eps.firstNotNullOfOrNull { it.logo }, eps) }
     }
-    val list = shows
+    val list = remember(shows, query) { shows?.matching(query) { it.name } }
     Box(Modifier.fillMaxSize()) {
     val focusListState7 = rememberLazyGridState()
     LazyVerticalGrid(
@@ -445,7 +456,10 @@ private fun PlaylistEpisodeShows(group: String, navigator: Navigator, playback: 
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            GridTitle(group, if (list == null) stringResource(R.string.vod_loading) else stringResource(R.string.vod_shows, list.size))
+            Column {
+                GridTitle(group, if (list == null) stringResource(R.string.vod_loading) else stringResource(R.string.vod_shows, list.size))
+                GridSearch(group, query, { query = it }, empty = list != null && list.isEmpty() && query.isNotBlank())
+            }
         }
         if (list != null) {
             items(list, key = { M3uParser.normalize(it.name) + ":" + it.episodes.first().id }) { show ->
@@ -664,13 +678,36 @@ private fun GridTitle(title: String, subtitle: String) {
     }
 }
 
+/** Sort chips and the search field of a category, on one line. */
 @Composable
-private fun ChannelPoster(ch: ChannelEntity, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val context = LocalContext.current
-    val c = (context.applicationContext as TclApp).container
-    val year = if (ch.rating > 0) "★ %.1f".format(java.util.Locale.ROOT, ch.rating) else null
+private fun GridTools(scope: Any?, sort: Int, onSort: (Int) -> Unit, query: String, onQuery: (String) -> Unit, empty: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { SortChips(sort, onSort) }
+        CategorySearch(scope, query, onQuery, modifier = Modifier.width(320.dp).padding(start = 10.dp))
+    }
+    if (empty && query.isNotBlank()) Text(stringResource(R.string.vod_filter_none, query), style = LocalTallyType.current.body.copy(color = Palette.TextDim), modifier = Modifier.padding(top = 10.dp))
+}
+
+/** The search field alone, for lists without sort chips. */
+@Composable
+private fun GridSearch(scope: Any?, query: String, onQuery: (String) -> Unit, empty: Boolean) {
+    CategorySearch(scope, query, onQuery, modifier = Modifier.width(420.dp).padding(top = 6.dp))
+    if (empty) Text(stringResource(R.string.vod_filter_none, query), style = LocalTallyType.current.body.copy(color = Palette.TextDim), modifier = Modifier.padding(top = 10.dp))
+}
+
+@Composable
+private fun ChannelPoster(ch: ChannelEntity?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // ch == null: a title whose page is still loading. It is drawn as an empty poster of the same size
+    // that takes the focus, so holding Down keeps moving instead of stopping at the last loaded row,
+    // and the same tile (one PosterTile call) is filled in place when the page arrives.
+    val year = if (ch != null && ch.rating > 0) "★ %.1f".format(java.util.Locale.ROOT, ch.rating) else null
     // Long press (remote: hold OK): the options menu (favourite, lock).
-    PosterTile(VodItem(ch.channelKey, ch.name, year, ch.logo, null, null), modifier, onLongClick = { ItemMenu.item(ch.channelKey) }, onClick = onClick)
+    PosterTile(
+        VodItem(ch?.channelKey ?: "", ch?.name ?: "", year, ch?.logo, null, null),
+        modifier,
+        onLongClick = { if (ch != null) ItemMenu.item(ch.channelKey) },
+        onClick = { if (ch != null) onClick() },
+    )
 }
 
 @Composable

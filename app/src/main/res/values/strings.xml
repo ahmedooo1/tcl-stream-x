@@ -121,6 +121,8 @@
     <string name="vod_no_files">Aucun fichier MP4 lisible dans cet élément.</string>
     <string name="vod_error">Internet Archive ne répond pas. Réessayez plus tard.</string>
     <string name="vod_search_hint">Rechercher un titre</string>
+    <string name="live_filter_hint">Chercher une chaîne dans cette catégorie…</string>
+    <string name="live_filter_none">Aucune chaîne ne correspond à « %1$s »</string>
     <string name="vod_filter_hint">Chercher dans cette catégorie…</string>
     <string name="vod_filter_none">Aucun titre ne correspond à « %1$s »</string>
     <string name="vod_sections_filter_hint">Chercher une catégorie…</string>

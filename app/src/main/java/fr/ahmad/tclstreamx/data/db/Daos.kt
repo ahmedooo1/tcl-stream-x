@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+import fr.ahmad.tclstreamx.data.m3u.M3uParser
 
 private const val ACTIVE = "INNER JOIN playlists p ON p.id = c.playlistId AND p.activeGeneration = c.generation"
 
@@ -280,6 +281,25 @@ interface ChannelDao {
     )
     fun pagingSortedInGroup(playlistId: Long, grp: String, fav: Int, kind: Int, region: String?, sort: Int): PagingSource<Int, ChannelEntity>
 
+    /** The search field above a list: the same lineup and order, names containing [q] (already normalized). */
+    @Query(
+        """SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP AND c.nameNorm LIKE '%' || :q || '%'
+           ORDER BY CASE WHEN :sort = 1 THEN c.nameNorm END,
+                    CASE WHEN :sort = 2 THEN -c.addedAt END,
+                    CASE WHEN :sort = 3 THEN -c.rating END,
+                    c.playlistId, c.position"""
+    )
+    fun pagingMatchingAny(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, sort: Int, q: String): PagingSource<Int, ChannelEntity>
+
+    @Query(
+        """SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP_IN_GROUP AND c.nameNorm LIKE '%' || :q || '%'
+           ORDER BY CASE WHEN :sort = 1 THEN c.nameNorm END,
+                    CASE WHEN :sort = 2 THEN -c.addedAt END,
+                    CASE WHEN :sort = 3 THEN -c.rating END,
+                    c.playlistId, c.position"""
+    )
+    fun pagingMatchingInGroup(playlistId: Long, grp: String, fav: Int, kind: Int, region: String?, sort: Int, q: String): PagingSource<Int, ChannelEntity>
+
     @Query(
         """SELECT c.* FROM channels c $ACTIVE WHERE $LINEUP
            ORDER BY c.statusCheckedAt, c.position LIMIT :limit"""
@@ -402,6 +422,16 @@ fun ChannelDao.paging(playlistId: Long, grp: String?, fav: Int, kind: Int, regio
 
 fun ChannelDao.pagingSorted(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, sort: Int): PagingSource<Int, ChannelEntity> =
     if (grp == null) pagingSortedAny(playlistId, null, fav, kind, region, sort) else pagingSortedInGroup(playlistId, grp, fav, kind, region, sort)
+
+/** A lineup narrowed by the search field above the list ([query] as typed; blank = the whole lineup). */
+fun ChannelDao.pagingFiltered(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, sort: Int, query: String): PagingSource<Int, ChannelEntity> {
+    val q = M3uParser.normalize(query)
+    return when {
+        q.isEmpty() -> if (sort == 0) paging(playlistId, grp, fav, kind, region) else pagingSorted(playlistId, grp, fav, kind, region, sort)
+        grp == null -> pagingMatchingAny(playlistId, null, fav, kind, region, sort, q)
+        else -> pagingMatchingInGroup(playlistId, grp, fav, kind, region, sort, q)
+    }
+}
 
 suspend fun ChannelDao.firstOfLineup(playlistId: Long, grp: String?, fav: Int, kind: Int, region: String?, limit: Int): List<ChannelEntity> =
     if (grp == null) firstOfLineupAny(playlistId, null, fav, kind, region, limit) else firstOfLineupInGroup(playlistId, grp, fav, kind, region, limit)
