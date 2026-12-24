@@ -68,13 +68,24 @@ fun SettingsScreen() {
         item { Text(stringResource(R.string.settings_title), style = type.display, modifier = Modifier.padding(bottom = 16.dp)) }
 
         item { Section(stringResource(R.string.settings_language)) }
-        languages.forEachIndexed { i, (tag, label) ->
-            item(key = "lang$tag") {
-                OptionRow(label, selected = current == tag, modifier = if (i == 0) Modifier.focusRequester(first) else Modifier) {
-                    AppCompatDelegate.setApplicationLocales(
-                        if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)
-                    )
-                }
+        item(key = "lang") {
+            // One row with the current language; OK opens the list of languages (a dropdown).
+            var picking by remember { mutableStateOf(false) }
+            val currentName = languages.firstOrNull { it.first == current }?.second ?: languages.first().second
+            ChoiceRow(stringResource(R.string.settings_language), currentName, Modifier.focusRequester(first)) { picking = true }
+            if (picking) {
+                ChoiceDialog(
+                    title = stringResource(R.string.settings_language),
+                    options = languages,
+                    selected = if (languages.any { it.first == current }) current else "",
+                    onPick = { tag ->
+                        picking = false
+                        AppCompatDelegate.setApplicationLocales(
+                            if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)
+                        )
+                    },
+                    onDismiss = { picking = false },
+                )
             }
         }
 

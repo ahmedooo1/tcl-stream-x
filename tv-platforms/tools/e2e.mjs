@@ -250,7 +250,12 @@ await key('Enter', 1, 600);
 // Arabic, right to left.
 await goSection('settings');
 await page.waitForTimeout(500);
-for (let i = 0; i < 4 && !(await focusedText())?.includes('العربية'); i++) await key('ArrowDown');
+// One "Langue" row opens the list of languages (a dropdown); Arabic is picked in it.
+for (let i = 0; i < 4 && !(await focusedText())?.includes('Langue'); i++) await key('ArrowDown');
+await key('Enter', 1, 500);
+metrics.langChoices = await page.evaluate(() => Array.from(document.querySelectorAll('.dialog .buttons .row')).map((r) => r.textContent.trim()));
+await shot('12b-language-list');
+for (let i = 0; i < 8 && !(await focusedText())?.includes('العربية'); i++) await key('ArrowDown');
 await key('Enter', 1, 1200);
 metrics.dir = await page.evaluate(() => document.documentElement.dir);
 await goSection('home');

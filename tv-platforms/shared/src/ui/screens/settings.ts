@@ -45,8 +45,7 @@ export function settingsScreen(ctx: Ctx): Screen {
     const epgLine = e.kind === 'loading' ? t('settings_epg_loading') : e.kind === 'done' ? t('settings_epg_done', e.programmes, e.sources, e.failed) : t('settings_epg_count', programmes);
     body.innerHTML = `
       ${section(t('settings_language'))}
-      ${row('lang:', t('settings_language_system'), s.langChoice === '' ? '●' : '', 'tally')}
-      ${LANGS.map(([l, name]) => row('lang:' + l, name, s.langChoice === l ? '●' : '', 'tally')).join('')}
+      ${row('lang', t('settings_language'), (s.langChoice === '' ? t('settings_language_system') : LANGS.find(([l]) => l === s.langChoice)?.[1] ?? '') + '  ▾')}
       ${section(t('nav_live'))}
       ${toggle('preview', t('settings_preview'), s.previewOnFocus)}
       ${toggle('autorefresh', t('settings_autorefresh'), s.autoRefresh)}
@@ -86,9 +85,13 @@ export function settingsScreen(ctx: Ctx): Screen {
 
   onActivate(body, async (k) => {
     const keep = k;
-    if (k.startsWith('lang:')) {
-      const choice = k.substring(5) as '' | Lang;
-      await ctx.saveSettings({ langChoice: choice, lang: choice || systemLang() });
+    if (k === 'lang') {
+      // One row, a list to pick from (a dropdown for the remote): focus starts on the current language.
+      const choices: [string, string][] = [['lang:', t('settings_language_system')], ...LANGS.map(([l, name]): [string, string] => ['lang:' + l, name])];
+      const r = await ctx.dialog({ title: t('settings_language'), buttons: choices, vertical: true, focus: 'lang:' + ctx.settings.value.langChoice });
+      if (r == null || !r.startsWith('lang:')) return;
+      const choice = r.substring(5) as '' | Lang;
+      if (choice !== ctx.settings.value.langChoice) await ctx.saveSettings({ langChoice: choice, lang: choice || systemLang() });
     }
     else if (k === 'update') {
       const u = ctx.update.value;
@@ -144,7 +147,7 @@ export function settingsScreen(ctx: Ctx): Screen {
         ctx.toast(t('settings_history_done'));
       }
     }
-    if (k.startsWith('lang:') && !document.contains(el)) return; // rebuilt in the new language
+    if (k === 'lang' && !document.contains(el)) return; // rebuilt in the new language
     await render();
     ctx.focus.focus(body.querySelector<HTMLElement>(`[data-k="${CSS.escape(keep)}"]`));
   });
